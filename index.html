@@ -778,12 +778,12 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               </div>
             </div>
 
-            <!-- 펫룸 동반 반려견 옵션 (기본 1마리 40,000원) -->
+            <!-- 펫룸 동반 반려견 옵션 (기본 1마리 박당 40,000원 / 추가 1마리 박당 +30,000원) -->
             <div id="petChargeBox" hidden style="margin-bottom:14px">
-              <span class="field-label">반려견 동반 추가요금 <span class="hint">펫룸 기본 1마리 40,000원 (현장결제)</span></span>
+              <span class="field-label">반려견 동반 추가요금 <span class="hint">기본 1마리 박당 40,000원 · 1마리 추가 시 박당 +30,000원 (현장결제)</span></span>
               <div class="radio-row">
-                <label class="radio-pill"><input type="radio" name="petCount" value="1" checked><span>1마리 동반 (+40,000원 · 기본)</span></label>
-                <label class="radio-pill"><input type="radio" name="petCount" value="2"><span>2마리 동반 (+70,000원)</span></label>
+                <label class="radio-pill"><input type="radio" name="petCount" value="1" checked><span>1마리 동반 (기본 · 박당 +40,000원)</span></label>
+                <label class="radio-pill"><input type="radio" name="petCount" value="2"><span>1마리 추가 · 총 2마리 (박당 +70,000원)</span></label>
               </div>
             </div>
 
@@ -2087,11 +2087,16 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     return (r && r.value === '2') ? 2 : 1;
   }
 
-  function selectedPetFee() {
+  function selectedPetPerNight() {
     var cnt = selectedPetCount();
     if (cnt === 2) return 70000;
     if (cnt === 1) return 40000;
     return 0;
+  }
+
+  function selectedPetFee(nights) {
+    var n = nights != null ? Number(nights) : (Number($('#nights').value) || 1);
+    return selectedPetPerNight() * (n > 0 ? n : 1);
   }
 
   function updatePetChargeBox() {
@@ -2249,10 +2254,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     }
     var extraOnsiteTotal = 0;
     if (selectedPartialOcean()) extraOnsiteTotal += PARTIAL_OCEAN_FEE * nights;
-    var petFee = selectedPetFee();
+    var petFee = selectedPetFee(nights);
     if (petFee > 0) {
       extraOnsiteTotal += petFee;
-      rows.push(['펫 추가요금 (' + selectedPetCount() + '마리)', money(petFee) + ' (현장결제)']);
+      rows.push(['펫 추가요금 (' + selectedPetCount() + '마리 · ' + nights + '박)', money(petFee) + ' (현장결제)']);
     }
     if (rt && rt.group === 'junior') {
       if (selectedCoupon()) {
@@ -2330,8 +2335,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (selectedPartialOcean()) {
       prefixTags.push('[옵션: 디럭스 트윈 파샬오션뷰 · 뷰차지 ' + money(PARTIAL_OCEAN_FEE * nightsVal) + ' 현장결제]');
     }
-    if (selectedPetFee() > 0) {
-      prefixTags.push('[펫 추가요금: ' + selectedPetCount() + '마리 · ' + money(selectedPetFee()) + ' (현장결제)]');
+    if (selectedPetFee(nightsVal) > 0) {
+      prefixTags.push('[펫 추가요금: ' + selectedPetCount() + '마리 · ' + nightsVal + '박 · ' + money(selectedPetFee(nightsVal)) + ' (현장결제)]');
     }
     if (wz.type === 'member' && wz.verified && $('#desiredDate').value && wz.roomId) {
       var mRate = calcMemberStayRate(wz.roomId, $('#desiredDate').value, nightsVal, wz.verified.osTier, wz.verified.rates);

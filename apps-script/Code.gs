@@ -306,7 +306,18 @@ function memberFields_(t) {
 }
 
 function cleanMemberName_(v) {
-  return String(v == null ? '' : v).replace(/\s+\d+\s*\/\s*\d+\s*$/, '').trim();
+  var s = String(v == null ? '' : v).replace(/\s+\d+\s*\/\s*\d+\s*$/, '').trim();
+  /* (주), ㈜ 법인 표기 통일 */
+  s = s.replace(/^\(주\)/, '㈜').replace(/\(주\)$/, '');
+  return s;
+}
+
+function normName_(v) {
+  return String(v == null ? '' : v)
+    .replace(/\s+/g, '')
+    .replace(/^\(주\)/, '㈜')
+    .replace(/\(주\)$/, '')
+    .toLowerCase();
 }
 
 function memberObjects_(t) {
@@ -414,7 +425,7 @@ function usageText_(u, year) {
 }
 
 function normMemberNo_(v) {
-  return String(v || '').replace(/\s+/g, '').toUpperCase().replace(/^OS/, '');
+  return String(v || '').replace(/[\s\-_]/g, '').toUpperCase().replace(/^(OS|JS)/, '');
 }
 
 function findMember_(no, name, phone, year) {

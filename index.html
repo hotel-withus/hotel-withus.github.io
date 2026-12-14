@@ -822,9 +822,30 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               </div>
             </div>
 
+            <!-- 실제 투숙자 입력 (멤버십 회원 예약 시) -->
+            <div class="field" id="actualGuestField" hidden>
+              <label class="check" for="diffGuestToggle">
+                <input type="checkbox" id="diffGuestToggle">
+                <span>회원 본인 외 다른 분이 실제 투숙하시나요? <small>선택 · 실제 투숙자 정보 입력</small></span>
+              </label>
+              <div id="diffGuestBox" hidden style="margin-top:10px">
+                <div class="row">
+                  <div class="field">
+                    <label for="actualGuestName">실제 투숙자 이름</label>
+                    <input class="input" id="actualGuestName" type="text" autocomplete="off" placeholder="투숙자 성함">
+                  </div>
+                  <div class="field">
+                    <label for="actualGuestPhone">실제 투숙자 연락처</label>
+                    <input class="input" id="actualGuestPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="010-0000-0000">
+                  </div>
+                </div>
+                <p class="err" id="actualGuestErr"></p>
+              </div>
+            </div>
+
             <div class="field">
-              <label for="requests">요청사항 <span class="hint">실제 투숙객이 다르면 이곳에 기입해 주세요</span></label>
-              <textarea class="textarea" id="requests" placeholder="예: 고층 객실, 늦은 체크인, 유아 침대 요청 / 실제 투숙객: 홍길동"></textarea>
+              <label for="requests">요청사항 <span class="hint">기타 요청사항을 기입해 주세요</span></label>
+              <textarea class="textarea" id="requests" placeholder="예: 고층 객실, 늦은 체크인, 유아 침대 요청"></textarea>
             </div>
 
             <div class="field">
@@ -1706,6 +1727,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     $('#couponErr').classList.remove('show');
     $('#extraToggle').checked = false;
     $('#extraBox').hidden = true;
+    $('#actualGuestField').hidden = (wz.type !== 'member');
+    $('#diffGuestToggle').checked = false;
+    $('#diffGuestToggle').closest('.check').classList.remove('on');
+    $('#diffGuestBox').hidden = true;
+    $('#actualGuestName').value = '';
+    $('#actualGuestPhone').value = '';
+    $('#actualGuestErr').classList.remove('show');
     wz.roomId = null;
     refreshNights();
 
@@ -1870,6 +1898,20 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   $('#extraCount').addEventListener('change', syncSummary);
   $('#extraType').addEventListener('change', function () { updateExtraCouponBox(); syncSummary(); });
 
+  $('#diffGuestToggle').addEventListener('change', function () {
+    var on = this.checked;
+    $('#diffGuestBox').hidden = !on;
+    this.closest('.check').classList.toggle('on', on);
+    if (!on) {
+      $('#actualGuestName').value = '';
+      $('#actualGuestPhone').value = '';
+      $('#actualGuestErr').classList.remove('show');
+    }
+    syncSummary();
+  });
+  $('#actualGuestName').addEventListener('input', function () { $('#actualGuestErr').classList.remove('show'); syncSummary(); });
+  $('#actualGuestPhone').addEventListener('input', function () { $('#actualGuestErr').classList.remove('show'); syncSummary(); });
+
   $('#consent').addEventListener('change', function () {
     this.closest('.check').classList.toggle('on', this.checked);
     if (this.checked) $('#consentErr').classList.remove('show');
@@ -1911,6 +1953,11 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if ($('#extraToggle').checked) {
       rows.push(['추가 객실', ($('#extraCount').value || '1') + '실 · ' + (roomName($('#extraType').value) || '—')]);
     }
+    if (wz.type === 'member' && $('#diffGuestToggle').checked) {
+      var agn = $('#actualGuestName').value.trim() || '미입력';
+      var agp = $('#actualGuestPhone').value.trim() || '미입력';
+      rows.push(['실제 투숙자', agn + ' · ' + agp]);
+    }
     box.innerHTML = '<dl>' + rows.map(function (r) {
       return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
     }).join('') + '</dl>';
@@ -1927,9 +1974,28 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     $('#roomErr').classList.remove('show');
     $('#consentErr').classList.remove('show');
     $('#couponErr').classList.remove('show');
+    $('#actualGuestErr').classList.remove('show');
 
     if (!wz.roomId) { $('#roomErr').textContent = '객실 타입을 선택해 주세요.'; $('#roomErr').classList.add('show'); return; }
     if (!Date.parse($('#desiredDate').value)) return showErr(err, '투숙희망일을 선택해 주세요.');
+
+    var reqText = $('#requests').value.trim();
+    if (wz.type === 'member' && $('#diffGuestToggle').checked) {
+      var agName = $('#actualGuestName').value.trim();
+      var agPhone = $('#actualGuestPhone').value.trim();
+      if (!agName) {
+        $('#actualGuestErr').textContent = '실제 투숙자 이름을 입력해 주세요.';
+        $('#actualGuestErr').classList.add('show');
+        return showErr(err, '실제 투숙자 이름을 입력해 주세요.');
+      }
+      if (digits(agPhone).length < 9) {
+        $('#actualGuestErr').textContent = '실제 투숙자 연락처를 정확히 입력해 주세요.';
+        $('#actualGuestErr').classList.add('show');
+        return showErr(err, '실제 투숙자 연락처를 정확히 입력해 주세요.');
+      }
+      var guestPrefix = '[실제 투숙자: ' + agName + ' / ' + agPhone + ']';
+      reqText = reqText ? guestPrefix + '\n' + reqText : guestPrefix;
+    }
 
     var payload = {
       type: wz.type,
@@ -1944,7 +2010,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       couponNo: selectedCoupon() ? $('#couponNo').value.trim().toUpperCase() : '',
       extraRooms: $('#extraToggle').checked ? Number($('#extraCount').value) || 1 : 0,
       extraRoomType: $('#extraToggle').checked ? $('#extraType').value : '',
-      requests: $('#requests').value.trim(),
+      requests: reqText,
       consent: $('#consent').checked
     };
 

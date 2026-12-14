@@ -865,11 +865,8 @@ function verifyCoupon_(p) {
   if (hit.used) return fail_('이미 사용된 쿠폰입니다.', 'used');
   if (!hit.until) return fail_('발행일(유효기간)이 등록되지 않은 미발행 쿠폰입니다.', 'unissued');
   if (hit.until < today_()) return fail_('유효기간이 지난 쿠폰입니다. (' + hit.until + '까지)', 'expired');
-  if (p.kind === 'junior' && hit.type.indexOf('주니어') < 0) {
-    return fail_('선택하신 객실에는 ‘주니어 스위트 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
-  }
-  if (p.kind === 'upgrade' && hit.type.indexOf('주니어') >= 0) {
-    return fail_('선택하신 객실에는 ‘객실 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
+  if (hit.type.indexOf('업그레이드') < 0 && hit.type.indexOf('주니어') < 0) {
+    return fail_('객실 업그레이드용 쿠폰만 사용할 수 있습니다. (입력된 쿠폰: ' + (hit.type || '기타') + ')', 'type');
   }
   return ok_({ coupon: { no: hit.no, type: hit.type, until: hit.until } });
 }

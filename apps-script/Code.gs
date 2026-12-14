@@ -38,7 +38,7 @@ var CONFIG = {
   COUPON_TAB: 'Coupons',       /* 업그레이드 쿠폰 탭 (없으면 CU2600000 단일 쿠폰으로 동작) */
 
   /* 관리자 PIN — index-v2.html 의 CONFIG.ADMIN_PIN 과 반드시 동일하게 */
-  ADMIN_PIN: '1979',
+  ADMIN_PIN: '270888',
 
   TIMEZONE: 'Asia/Seoul',
   DEBUG: false

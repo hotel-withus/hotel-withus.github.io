@@ -1036,9 +1036,9 @@ function validateBooking_(p, verified) {
     return fail_(policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', 'nights');
   }
   if (p.type === 'member') {
-    var m26q = findMember_(p.credential, name, phone, 2026);
+    var m26q = findMember_(p.credential, str_(p.name), str_(p.phone), 2026);
     var m27q = null;
-    try { m27q = findMember_(p.credential, name, phone, 2027); } catch (e) {}
+    try { m27q = findMember_(p.credential, str_(p.name), str_(p.phone), 2027); } catch (e) {}
     var qRes = checkMemberQuota_(m26q, m27q, date, nights);
     if (!qRes.ok) return fail_(qRes.error, 'quota_exceeded');
   }

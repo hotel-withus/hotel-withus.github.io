@@ -65,9 +65,9 @@ var ROOM_TYPES = [
   { id: 'deluxeDouble', name: '디럭스 더블', min: 2, max: 2, group: 'deluxe' },
   { id: 'deluxeTwin', name: '디럭스 트윈', min: 2, max: 3, group: 'deluxe' },
   { id: 'deluxeOndol', name: '디럭스 온돌', min: 3, max: 4, group: 'deluxe' },
-  { id: 'deluxeFamily', name: '디럭스 패밀리 트윈', min: 2, max: 4, group: 'deluxe' },
-  { id: 'petDouble', name: '디럭스 펫룸 더블', min: 2, max: 2, group: 'pet' },
-  { id: 'petTwin', name: '디럭스 펫룸 트윈', min: 2, max: 3, group: 'pet' },
+  { id: 'deluxeFamily', name: '슈페리어 패밀리 트윈', min: 2, max: 4, group: 'superior' },
+  { id: 'petDouble', name: '슈페리어 펫 더블', min: 2, max: 2, group: 'pet' },
+  { id: 'petTwin', name: '슈페리어 펫 트윈', min: 2, max: 3, group: 'pet' },
   { id: 'premiumDoubleTwin', name: '프리미엄 더블 트윈', min: 2, max: 4, group: 'premium' },
   { id: 'juniorSuite', name: '주니어 스위트', min: 3, max: 4, group: 'junior' },
   { id: 'juniorSuiteOcean', name: '주니어 스위트 오션뷰', min: 3, max: 4, group: 'junior' }
@@ -411,7 +411,9 @@ function parseOsRateSheet_(ss, gid, fallbackTier) {
       if (s.indexOf('디럭스더블') >= 0) return 'deluxeDouble';
       if (s.indexOf('디럭스트윈') >= 0) return 'deluxeTwin';
       if (s.indexOf('디럭스온돌') >= 0) return 'deluxeOndol';
-      if (s.indexOf('디럭스패밀리') >= 0) return 'deluxeFamily';
+      if (s.indexOf('디럭스패밀리') >= 0 || s.indexOf('슈페리어패밀리') >= 0) return 'deluxeFamily';
+      if (s.indexOf('슈페리어펫더블') >= 0 || s.indexOf('펫룸더블') >= 0) return 'petDouble';
+      if (s.indexOf('슈페리어펫트윈') >= 0 || s.indexOf('펫룸트윈') >= 0) return 'petTwin';
       if (s.indexOf('프리미엄') >= 0) return 'premiumDoubleTwin';
       if (s.indexOf('주니어스위트오션') >= 0) return 'juniorSuiteOcean';
       if (s.indexOf('주니어스위트') >= 0) return 'juniorSuite';

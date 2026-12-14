@@ -102,7 +102,7 @@ a{color:inherit}
   padding-top:10px;padding-bottom:10px;
 }
 .brand{display:flex;align-items:center;text-decoration:none;flex:0 0 auto}
-.brand img{height:46px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.brand img{height:136px;width:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 .site-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .site-nav a,.site-nav button{
   color:#e9e6df;text-decoration:none;font-size:.9rem;letter-spacing:.02em;
@@ -474,7 +474,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 }
 @media (max-width:720px){
   .site-nav a:not(.nav-cta),.site-nav button:not(.nav-cta){display:none}
-  .brand img{height:38px}
+  .brand img{height:96px}
   .hero{min-height:78vh}
   .steps li{padding:8px;gap:6px;font-size:.72rem}
   .steps li .s-no{font-size:.74rem}
@@ -551,25 +551,25 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         </article>
         <article class="room-card">
           <span class="room-no">03</span>
-          <img src="room_family_twin.jpg" alt="디럭스 패밀리 트윈 객실">
+          <img src="room_family_twin.jpg" alt="슈페리어 패밀리 트윈 객실">
           <div class="room-meta">
-            <h3>디럭스 패밀리 트윈</h3>
+            <h3>슈페리어 패밀리 트윈</h3>
             <p>더블 베드 2개의 넉넉한 가족 객실 · 2~4인</p>
           </div>
         </article>
         <article class="room-card">
           <span class="room-no">04</span>
-          <img src="room_pet_double.jpg" alt="디럭스 펫룸 더블 객실">
+          <img src="room_pet_double.jpg" alt="슈페리어 펫 더블 객실">
           <div class="room-meta">
-            <h3>디럭스 펫룸 더블</h3>
+            <h3>슈페리어 펫 더블</h3>
             <p>반려견 동반 전용 어메니티 객실 · 2인</p>
           </div>
         </article>
         <article class="room-card">
           <span class="room-no">05</span>
-          <img src="room_pet_twin.jpg" alt="디럭스 펫룸 트윈 객실">
+          <img src="room_pet_twin.jpg" alt="슈페리어 펫 트윈 객실">
           <div class="room-meta">
-            <h3>디럭스 펫룸 트윈</h3>
+            <h3>슈페리어 펫 트윈</h3>
             <p>반려견과 함께하는 더블+싱글 객실 · 2~3인</p>
           </div>
         </article>
@@ -764,6 +764,22 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               <div class="room-opts" id="roomOpts"></div>
               <p class="err" id="roomErr"></p>
             </div>
+
+            <!-- 디럭스 트윈 뷰 옵션 -->
+            <div id="partialOceanBox" hidden style="margin-bottom:14px">
+              <span class="field-label">디럭스 트윈 뷰 옵션</span>
+              <div class="radio-row">
+                <label class="radio-pill"><input type="radio" name="partialOcean" value="no" checked><span>기본 뷰 (추가비용 없음)</span></label>
+                <label class="radio-pill"><input type="radio" name="partialOcean" value="yes"><span>파샬오션뷰 (+25,000원/박)</span></label>
+              </div>
+              <div class="notice" id="partialOceanNotice" hidden>
+                <b>파샬오션뷰 안내</b><br>
+                * 디럭스 트윈 파샬오션뷰 선택 시 별도의 <b>뷰차지 25,000원(1박당)</b> 추가비용이 발생합니다. (현장결제)
+              </div>
+            </div>
+
+            <!-- 바우처 차액 현장결제 안내 -->
+            <div class="notice" id="voucherDiffNotice" hidden style="margin-bottom:14px"></div>
 
             <!-- 조건부 쿠폰 메뉴 -->
             <div id="couponBox" hidden>
@@ -1093,14 +1109,26 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     { id: 'deluxeDouble', name: '디럭스 더블', beds: '더블 1', min: 2, max: 2, img: 'room1.jpg', group: 'deluxe' },
     { id: 'deluxeTwin', name: '디럭스 트윈', beds: '더블 1 + 싱글 1', min: 2, max: 3, img: 'room1.jpg', group: 'deluxe' },
     { id: 'deluxeOndol', name: '디럭스 온돌', beds: '침구 3', min: 3, max: 4, img: 'room_ondol.jpg', group: 'deluxe' },
-    { id: 'deluxeFamily', name: '디럭스 패밀리 트윈', beds: '더블 1 + 더블 1', min: 2, max: 4, img: 'room_family_twin.jpg', group: 'deluxe' },
-    { id: 'petDouble', name: '디럭스 펫룸 더블', beds: '더블 1 · 애견동반', min: 2, max: 2, img: 'room_pet_double.jpg', group: 'pet' },
-    { id: 'petTwin', name: '디럭스 펫룸 트윈', beds: '더블 1 + 싱글 1 · 애견동반', min: 2, max: 3, img: 'room_pet_twin.jpg', group: 'pet' },
+    { id: 'deluxeFamily', name: '슈페리어 패밀리 트윈', beds: '더블 1 + 더블 1', min: 2, max: 4, img: 'room_family_twin.jpg', group: 'superior' },
+    { id: 'petDouble', name: '슈페리어 펫 더블', beds: '더블 1 · 애견동반', min: 2, max: 2, img: 'room_pet_double.jpg', group: 'pet' },
+    { id: 'petTwin', name: '슈페리어 펫 트윈', beds: '더블 1 + 싱글 1 · 애견동반', min: 2, max: 3, img: 'room_pet_twin.jpg', group: 'pet' },
     { id: 'premiumDoubleTwin', name: '프리미엄 더블 트윈', beds: '더블 1 + 더블 1', min: 2, max: 4, img: 'room_premium.jpg', group: 'premium' },
     { id: 'juniorSuite', name: '주니어 스위트', beds: '더블 1 + 싱글 1', min: 3, max: 4, img: 'room_junior.jpg', group: 'junior' },
     { id: 'juniorSuiteOcean', name: '주니어 스위트 오션뷰', beds: '더블 1 + 싱글 1 · 오션뷰', min: 3, max: 4, img: 'room_junior_ocean.jpg', group: 'junior' },
     { id: 'otherRoom', name: '기타 (요청사항 기입)', beds: '요청사항에 희망 객실 기입', min: 1, max: 4, img: 'hero_view.jpg', group: 'other' }
   ];
+  var VOUCHER_DELUXE_DIFF = {
+    deluxeDouble: 0,
+    deluxeTwin: 0,
+    deluxeOndol: 0,
+    deluxeFamily: 40000,
+    petDouble: 50000,
+    petTwin: 70000,
+    premiumDoubleTwin: 60000,
+    juniorSuite: 140000,
+    juniorSuiteOcean: 170000
+  };
+  var PARTIAL_OCEAN_FEE = 25000;
   var ALL_ROOM_IDS = ['deluxeDouble', 'deluxeTwin', 'deluxeOndol', 'deluxeFamily', 'petDouble', 'petTwin', 'premiumDoubleTwin', 'juniorSuite', 'juniorSuiteOcean'];
   var VOUCHER_ROOM_IDS = ['deluxeDouble', 'deluxeTwin', 'juniorSuite', 'otherRoom'];
 
@@ -1775,9 +1803,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   }
 
   function openStep3() {
-    var d = wz.verified;
-    var allow = d.rooms || ALL_ROOM_IDS.slice();
-    wz.allow = allow;
+    wz.allow = ALL_ROOM_IDS.slice();
+    wz.roomId = null;
 
     /* 날짜·박수·인원 */
     var today = todayISO();
@@ -1885,6 +1912,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var selDate = $('#desiredDate').value;
     var selNights = Number($('#nights').value) || 1;
     var isMember = wz.type === 'member' && wz.verified;
+    var isDeluxeV = isDeluxeVoucher();
     $('#roomOpts').innerHTML = list.map(function (r) {
       var rateHtml = '';
       if (isMember && selDate) {
@@ -1892,6 +1920,15 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         if (calc) {
           var petNote = (r.group === 'pet') ? ' · 펫 차지 별도' : '';
           rateHtml = '<br><b style="color:var(--gold-dark)">' + money(calc.total) + '</b>' + (selNights > 1 ? ' (' + selNights + '박 합계)' : ' (1박)') + petNote;
+        }
+      } else if (isDeluxeV) {
+        var diff = VOUCHER_DELUXE_DIFF[r.id] || 0;
+        if (diff === 0) {
+          rateHtml = '<br><b style="color:var(--ok)">추가요금 0원</b>' + (r.id === 'deluxeTwin' ? ' (파샬오션뷰 +25,000원)' : '');
+        } else if (r.group === 'junior') {
+          rateHtml = '<br><b style="color:var(--gold-dark)">차액 ' + money(diff) + '/박</b> (현장결제 · 쿠폰 사용 시 별도)';
+        } else {
+          rateHtml = '<br><b style="color:var(--gold-dark)">차액 ' + money(diff) + '/박</b> (현장결제)';
         }
       }
       return '<button type="button" class="room-opt" data-room="' + r.id + '" aria-pressed="' + (wz.roomId === r.id ? 'true' : 'false') + '">' +
@@ -1913,49 +1950,79 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     wz.roomId = id;
     $$('#roomOpts .room-opt').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room') === id ? 'true' : 'false'); });
     $('#roomErr').classList.remove('show');
+    updatePartialOceanBox();
     updateCouponBox();
     syncSummary();
   }
 
-  /* 객실 타입에 따른 조건부 쿠폰·업그레이드 안내 */
-  function isVoucherUpgradeRoom(rt) {
-    if (!rt || wz.type !== 'voucher' || !wz.verified || !wz.verified.vouchers) return false;
-    var hasDeluxeOnly = wz.verified.vouchers.some(function (v) {
+  function isDeluxeVoucher() {
+    if (wz.type !== 'voucher' || !wz.verified || !wz.verified.vouchers) return false;
+    return wz.verified.vouchers.some(function (v) {
       var vr = String(v.roomType || '').replace(/\s+/g, '');
       return !vr || (vr.indexOf('디럭스') >= 0 && vr.indexOf('스위트') < 0 && vr.indexOf('주니어') < 0);
     });
-    return hasDeluxeOnly && (rt.group === 'junior' || rt.group === 'premium');
   }
+
+  function selectedPartialOcean() {
+    if (wz.roomId !== 'deluxeTwin') return false;
+    var r = document.querySelector('input[name="partialOcean"]:checked');
+    return !!r && r.value === 'yes';
+  }
+
+  function updatePartialOceanBox() {
+    var box = $('#partialOceanBox');
+    if (wz.roomId !== 'deluxeTwin') {
+      box.hidden = true;
+      var noR = document.querySelector('input[name="partialOcean"][value="no"]');
+      if (noR) noR.checked = true;
+      $('#partialOceanNotice').hidden = true;
+      return;
+    }
+    box.hidden = false;
+    $('#partialOceanNotice').hidden = !selectedPartialOcean();
+  }
+
+  /* 객실 타입에 따른 조건부 쿠폰·차액 현장결제 안내 */
   function updateCouponBox() {
     var rt = roomById(wz.roomId);
     var box = $('#couponBox');
-    var needsUpgrade = rt && (rt.group === 'junior' || isVoucherUpgradeRoom(rt));
-    if (!needsUpgrade) {
+    var diffBox = $('#voucherDiffNotice');
+    var isDeluxeV = isDeluxeVoucher();
+    var diff = (rt && isDeluxeV) ? (VOUCHER_DELUXE_DIFF[rt.id] || 0) : 0;
+
+    if (!rt || rt.group !== 'junior') {
       box.hidden = true;
       var noRadio = document.querySelector('input[name="couponUse"][value="no"]');
       if (noRadio) noRadio.checked = true;
       $('#couponNo').value = '';
       $('#couponErr').classList.remove('show');
-      return;
-    }
-    box.hidden = false;
-    $('#couponLabel').textContent = rt.group === 'junior' ? '주니어 스위트 업그레이드 쿠폰 사용 여부' : '상위 객실 업그레이드 쿠폰 사용 여부';
-    var use = document.querySelector('input[name="couponUse"]:checked');
-    var using = use && use.value === 'yes';
-    $('#couponNoWrap').hidden = !using;
-    $('#couponNo').placeholder = '예: CU2636001';
-    var noticeEl = $('#juniorNotice');
-    if (rt.id === 'juniorSuiteOcean' && using) {
-      noticeEl.innerHTML = '<b>주니어 스위트 오션뷰 안내</b><br>* 주니어 스위트 오션뷰는 쿠폰 사용처리 및 별도의 <b>뷰차지 3만 원</b>의 추가비용이 발생됩니다.';
-      noticeEl.hidden = false;
-    } else if (isVoucherUpgradeRoom(rt) && !using) {
-      noticeEl.innerHTML = '<b>상위 객실 업그레이드 안내</b><br>* 바우처 기본 룸타입(디럭스)보다 상위 객실로, 쿠폰 미사용 시 <b>업그레이드 차액</b>이 발생합니다. (예약 확정 시 별도 안내)';
-      noticeEl.hidden = false;
     } else {
-      noticeEl.hidden = true;
+      box.hidden = false;
+      $('#couponLabel').textContent = '주니어 스위트 업그레이드 쿠폰 사용 여부';
+      var use = document.querySelector('input[name="couponUse"]:checked');
+      var using = use && use.value === 'yes';
+      $('#couponNoWrap').hidden = !using;
+      $('#couponNo').placeholder = '예: CU2636001';
+      var noticeEl = $('#juniorNotice');
+      if (rt.id === 'juniorSuiteOcean' && using) {
+        noticeEl.innerHTML = '<b>주니어 스위트 오션뷰 안내</b><br>* 업그레이드 쿠폰 사용 시 별도의 <b>뷰차지 3만 원(1박당)</b> 추가비용이 발생합니다. (현장결제)';
+        noticeEl.hidden = false;
+      } else {
+        noticeEl.hidden = true;
+      }
+      if (!using) { $('#couponNo').value = ''; $('#couponErr').classList.remove('show'); }
+      box.dataset.kind = 'junior';
     }
-    if (!using) { $('#couponNo').value = ''; $('#couponErr').classList.remove('show'); }
-    box.dataset.kind = rt.group === 'junior' ? 'junior' : 'upgrade';
+
+    if (isDeluxeV && diff > 0 && !(rt.group === 'junior' && selectedCoupon())) {
+      var nights = Number($('#nights').value) || 1;
+      var totalDiff = diff * nights;
+      diffBox.innerHTML = '<b>디럭스 바우처 업그레이드 차액 안내</b><br>* 선택하신 <b>' + esc(rt.name) + '</b> 객실은 디럭스 기준 차액 <b>1박당 ' + money(diff) + '</b>' +
+        (nights > 1 ? ' (총 ' + nights + '박 <b>' + money(totalDiff) + '</b>)' : '') + '이 발생하며 <b>현장결제</b>로 진행됩니다.';
+      diffBox.hidden = false;
+    } else {
+      diffBox.hidden = true;
+    }
   }
 
   function updateExtraCouponBox() {
@@ -1977,6 +2044,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (!using) $('#extraCouponNo').value = '';
   }
 
+  $$('input[name="partialOcean"]').forEach(function (r) {
+    r.addEventListener('change', function () { updatePartialOceanBox(); syncSummary(); });
+  });
   $$('input[name="couponUse"]').forEach(function (r) {
     r.addEventListener('change', function () { updateCouponBox(); syncSummary(); });
   });
@@ -2038,7 +2108,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     rows.push(['투숙희망일', date ? fmtDate(date) : '선택 전']);
     rows.push(['박수·체크아웃', date ? nights + '박 · ' + fmtDate(addDaysISO(date, nights)) : nights + '박']);
     rows.push(['인원', ($('#guests').value || '2') + '인']);
-    rows.push(['객실 타입', rt ? rt.name : '선택 전']);
+    rows.push(['객실 타입', rt ? (rt.name + (selectedPartialOcean() ? ' (파샬오션뷰)' : '')) : '선택 전']);
+    if (selectedPartialOcean()) {
+      rows.push(['뷰차지 (파샬오션뷰)', money(PARTIAL_OCEAN_FEE * nights) + ' (' + nights + '박 · 현장결제)']);
+    }
     if (wz.type === 'member' && wz.verified && date && rt) {
       var rateRes = calcMemberStayRate(rt.id, date, nights, wz.verified.osTier, wz.verified.rates);
       if (rateRes) {
@@ -2047,14 +2120,20 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         rows.push(['적용 요금 (' + tierTxt + ')', money(rateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
       }
     }
-    if (rt && (rt.group === 'junior' || isVoucherUpgradeRoom(rt))) {
-      var junior = rt.group === 'junior';
+    if (rt && rt.group === 'junior') {
       if (selectedCoupon()) {
-        rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
-        if (rt.id === 'juniorSuiteOcean') rows.push(['뷰차지', money(30000) + ' 추가']);
+        rows.push(['주니어 스위트 업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
+        if (rt.id === 'juniorSuiteOcean') rows.push(['뷰차지 (오션뷰)', money(30000 * nights) + ' (현장결제)']);
       } else {
-        rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', '미사용']);
-        if (isVoucherUpgradeRoom(rt)) rows.push(['업그레이드 차액', '별도 안내 (현장 결제)']);
+        rows.push(['주니어 스위트 업그레이드 쿠폰', '미사용']);
+      }
+    }
+    if (rt && isDeluxeVoucher()) {
+      var vDiff = VOUCHER_DELUXE_DIFF[rt.id] || 0;
+      if (vDiff > 0 && !(rt.group === 'junior' && selectedCoupon())) {
+        rows.push(['바우처 업그레이드 차액', money(vDiff * nights) + ' (1박 ' + money(vDiff) + ' · 현장결제)']);
+      } else if (vDiff === 0 && !selectedPartialOcean()) {
+        rows.push(['바우처 추가요금', '0원 (디럭스 기본 객실)']);
       }
     }
     if (wz.type === 'voucher' && wz.verified && date) {
@@ -2092,6 +2171,21 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (!Date.parse($('#desiredDate').value)) return showErr(err, '투숙희망일을 선택해 주세요.');
 
     var reqText = $('#requests').value.trim();
+    var nightsVal = Number($('#nights').value) || 1;
+    var prefixTags = [];
+    if (selectedPartialOcean()) {
+      prefixTags.push('[옵션: 디럭스 트윈 파샬오션뷰 · 뷰차지 ' + money(PARTIAL_OCEAN_FEE * nightsVal) + ' 현장결제]');
+    }
+    if (isDeluxeVoucher() && wz.roomId) {
+      var selRt = roomById(wz.roomId);
+      var vDiffVal = VOUCHER_DELUXE_DIFF[wz.roomId] || 0;
+      if (vDiffVal > 0 && !(selRt && selRt.group === 'junior' && selectedCoupon())) {
+        prefixTags.push('[바우처 차액 현장결제: ' + money(vDiffVal * nightsVal) + ' (' + nightsVal + '박)]');
+      }
+    }
+    if (prefixTags.length) {
+      reqText = prefixTags.join(' ') + (reqText ? '\n' + reqText : '');
+    }
     if (wz.type === 'member' && $('#diffGuestToggle').checked) {
       var agName = $('#actualGuestName').value.trim();
       var agPhone = $('#actualGuestPhone').value.trim();

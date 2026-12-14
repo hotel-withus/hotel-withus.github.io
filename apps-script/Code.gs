@@ -44,6 +44,12 @@ var CONFIG = {
   /* 관리자 PIN — index-v2.html 의 CONFIG.ADMIN_PIN 과 반드시 동일하게 */
   ADMIN_PIN: '270888',
 
+  /* 알림 발송 설정 */
+  NOTIFY_EMAIL: 'hotelwithus@naver.com',
+  HOTEL_NAME: '호텔위더스 정동진',
+  HOTEL_PHONE: '0507-1457-9911',
+  SITE_URL: 'https://hotelwithus.kro.kr',
+
   TIMEZONE: 'Asia/Seoul',
   DEBUG: false
 };
@@ -960,6 +966,9 @@ function createBooking_(p) {
     var row = BOOKING_HEADERS.map(function (h) { return bookingCell_(b, h); });
     sheet.appendRow(row);
 
+    /* 이메일 자동 발송 (공용메일 접수알림 + 고객 접수안내) */
+    sendBookingEmails_(b);
+
     return ok_({ booking: publicBooking_(b) });
   } finally {
     lock.releaseLock();
@@ -1149,8 +1158,13 @@ function adminUpdate_(p) {
     booking.memo = typeof p.memo === 'string' ? p.memo : booking.memo;
     booking.updatedAt = fmtDateTime_(new Date());
 
-    if (booking.status === '예약확정' && prevStatus !== '예약확정') markUsed_(booking);
-    else if ((booking.status === '취소' || booking.status === '반려') && prevStatus === '예약확정') unmarkUsed_(booking);
+    if (booking.status === '예약확정' && prevStatus !== '예약확정') {
+      markUsed_(booking);
+      sendCustomerStatusEmail_(booking, '확정');
+    } else if ((booking.status === '취소' || booking.status === '반려') && prevStatus !== booking.status) {
+      if (prevStatus === '예약확정') unmarkUsed_(booking);
+      sendCustomerStatusEmail_(booking, '취소');
+    }
     return ok_({ booking: booking });
   } finally {
     lock.releaseLock();
@@ -1342,6 +1356,115 @@ function diagnose() {
   } catch (e4) { out.push('■ 예약 탭 오류: ' + e4.message); }
   Logger.log(out.join('\n'));
   return out.join('\n');
+}
+
+/* ----------------------------- 이메일 자동 발송 ----------------------------- */
+function escHtml_(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function emailShellHtml_(title, bodyHtml) {
+  return '<div style="background:#f6f3ec;padding:28px 14px;font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Pretendard\',sans-serif;">' +
+    '<div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3dccf;">' +
+    '<div style="background:#0d0e11;padding:24px 28px;border-bottom:3px solid #b2925f;">' +
+    '<div style="font-size:11px;letter-spacing:2px;color:#d8bd93;font-weight:bold;">HOTEL WITHUS · JEONGDONGJIN</div>' +
+    '<div style="font-size:20px;color:#ffffff;font-weight:bold;margin-top:6px;">' + escHtml_(title) + '</div>' +
+    '</div>' +
+    '<div style="padding:28px;color:#14161a;">' + bodyHtml + '</div>' +
+    '<div style="background:#faf8f3;padding:16px 28px;border-top:1px solid #e3dccf;font-size:12px;color:#878d96;text-align:center;">' +
+    '호텔위더스 정동진 · 예약센터 문의 ' + escHtml_(CONFIG.HOTEL_PHONE) + ' · <a href="' + CONFIG.SITE_URL + '" style="color:#8a6d43;text-decoration:none;">' + CONFIG.SITE_URL + '</a>' +
+    '</div></div></div>';
+}
+
+function bookingDetailTableHtml_(b) {
+  var rows = [
+    ['접수번호', '<b>' + escHtml_(b.id) + '</b>'],
+    ['예약자', escHtml_(b.name) + ' (' + escHtml_(b.phone) + ')'],
+    ['예약 유형', b.type === 'voucher' ? '숙박 바우처 (' + escHtml_((b.vouchers && b.vouchers.length) ? b.vouchers.join(', ') : b.credential) + ')' : '멤버십 회원 (' + escHtml_(b.credential) + ')'],
+    ['투숙 일정', escHtml_(b.desiredDate) + ' ~ ' + escHtml_(b.checkout) + ' (' + b.nights + '박)'],
+    ['객실 타입', escHtml_(b.roomName)],
+    ['투숙 인원', b.guests + '인']
+  ];
+  if (b.couponUsed) rows.push(['업그레이드 쿠폰', escHtml_(b.couponNo || '사용') + (b.viewCharge ? ' (뷰차지 ' + Number(b.viewCharge).toLocaleString('ko-KR') + '원)' : '')]);
+  if (b.holidaySurcharge) rows.push(['연휴 추가금', Number(b.holidaySurcharge).toLocaleString('ko-KR') + '원']);
+  if (b.extraRooms) rows.push(['추가 객실', b.extraRooms + '실 · ' + escHtml_(b.extraRoomName || b.extraRoomType)]);
+  if (b.requests) rows.push(['요청/안내사항', escHtml_(b.requests).replace(/\n/g, '<br>')]);
+  return '<table style="width:100%;border-collapse:collapse;font-size:13px;border-top:2px solid #b2925f;">' +
+    rows.map(function (r) {
+      return '<tr><th style="width:120px;text-align:left;padding:10px 12px;background:#faf8f3;border-bottom:1px solid #e3dccf;color:#4c525a;font-weight:600;">' + r[0] + '</th>' +
+        '<td style="padding:10px 12px;border-bottom:1px solid #e3dccf;color:#14161a;">' + r[1] + '</td></tr>';
+    }).join('') + '</table>';
+}
+
+function sendBookingEmails_(b) {
+  try {
+    if (CONFIG.NOTIFY_EMAIL) {
+      MailApp.sendEmail({
+        to: CONFIG.NOTIFY_EMAIL,
+        subject: '[신규 예약] ' + b.name + ' 님 (' + b.roomName + ' · ' + b.nights + '박) - ' + b.id,
+        htmlBody: emailShellHtml_('신규 예약 접수 알림',
+          '<p style="margin:0 0 16px;font-size:14px;color:#333;line-height:1.6;">홈페이지에서 새로운 예약 신청이 접수되었습니다. 관리자 페이지에서 확인 후 확정 처리해 주세요.</p>' +
+          bookingDetailTableHtml_(b) +
+          '<div style="margin-top:22px;text-align:center;">' +
+          '<a href="' + CONFIG.SITE_URL + '/admin.html" style="display:inline-block;padding:11px 24px;background:#b2925f;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:6px;font-size:14px;">관리자 페이지 바로가기</a>' +
+          '</div>'
+        ),
+        name: CONFIG.HOTEL_NAME
+      });
+    }
+  } catch (e1) { if (CONFIG.DEBUG) console.error(e1); }
+
+  try {
+    if (b.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) {
+      MailApp.sendEmail({
+        to: b.email,
+        subject: '[호텔위더스 정동진] 예약 신청이 접수되었습니다 (' + b.id + ')',
+        htmlBody: emailShellHtml_('객실 예약 접수 안내',
+          '<p style="margin:0 0 12px;font-size:15px;color:#333;">안녕하세요, <b>' + escHtml_(b.name) + '</b> 고객님.</p>' +
+          '<p style="margin:0 0 18px;font-size:14px;color:#555;line-height:1.6;">고객님의 객실 예약 신청이 정상 접수되었습니다. 담당자 확인 후 예약 확정 여부를 안내해 드립니다.</p>' +
+          bookingDetailTableHtml_(b) +
+          '<p style="margin:18px 0 0;font-size:13px;color:#666;line-height:1.6;">· 예약 현황은 <a href="' + CONFIG.SITE_URL + '" style="color:#8a6d43;">호텔위더스 예약센터</a>의 [예약 현황 조회]에서 접수번호(<b>' + escHtml_(b.id) + '</b>)로 확인하실 수 있습니다.</p>'
+        ),
+        name: CONFIG.HOTEL_NAME
+      });
+    }
+  } catch (e2) { if (CONFIG.DEBUG) console.error(e2); }
+}
+
+function sendCustomerStatusEmail_(b, statusKind) {
+  if (!b.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) return;
+  try {
+    if (statusKind === '확정') {
+      MailApp.sendEmail({
+        to: b.email,
+        subject: '[호텔위더스 정동진] 예약이 확정되었습니다 (' + b.id + ')',
+        htmlBody: emailShellHtml_('객실 예약 확정 안내',
+          '<p style="margin:0 0 12px;font-size:15px;color:#333;">안녕하세요, <b>' + escHtml_(b.name) + '</b> 고객님.</p>' +
+          '<p style="margin:0 0 18px;font-size:14px;color:#2c6a4d;font-weight:bold;">신청하신 객실 예약이 최종 확정되었습니다.</p>' +
+          bookingDetailTableHtml_(b) +
+          '<div style="margin-top:18px;padding:14px 16px;background:#faf8f3;border-radius:8px;font-size:13px;color:#444;line-height:1.7;">' +
+          '<b style="color:#8a6d43;">[이용 안내]</b><br>' +
+          '· 체크인 15:00 / 체크아웃 11:00<br>' +
+          (b.type === 'voucher' ? '· 지류 바우처 소지 시 체크인 당일 프런트에 실물 제출이 필요합니다.<br>' : '') +
+          '· 문의 전화: ' + escHtml_(CONFIG.HOTEL_PHONE) + '</div>'
+        ),
+        name: CONFIG.HOTEL_NAME
+      });
+    } else if (statusKind === '취소') {
+      var memoBox = b.memo ? '<div style="margin:0 0 16px;padding:12px 14px;background:#fef2f2;border-left:4px solid #dc2626;color:#991b1b;font-size:13px;"><b>안내 사유:</b> ' + escHtml_(b.memo) + '</div>' : '';
+      MailApp.sendEmail({
+        to: b.email,
+        subject: '[호텔위더스 정동진] 예약이 취소되었습니다 (' + b.id + ')',
+        htmlBody: emailShellHtml_('객실 예약 취소 안내',
+          '<p style="margin:0 0 12px;font-size:15px;color:#333;">안녕하세요, <b>' + escHtml_(b.name) + '</b> 고객님.</p>' +
+          '<p style="margin:0 0 16px;font-size:14px;color:#555;">요청하신 예약(<b>' + escHtml_(b.id) + '</b>)이 취소 처리되었습니다.</p>' +
+          memoBox + bookingDetailTableHtml_(b)
+        ),
+        name: CONFIG.HOTEL_NAME
+      });
+    }
+  } catch (e) { if (CONFIG.DEBUG) console.error(e); }
 }
 
 /** 브라우저에서 바로 확인할 수 있는 상태 점검 */

@@ -1503,10 +1503,15 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var allow = [], surcharge = 0, voucherTypes = [];
     if (p.type === 'voucher') {
       if (!verified || !verified.vouchers || !verified.vouchers.length) return { ok: false, error: '바우처 확인이 필요합니다.' };
-      verified.vouchers.forEach(function (v) {
-        voucherTypes.push(v.type);
-        (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
-      });
+      if (verified.rooms && verified.rooms.length) {
+        allow = verified.rooms.slice();
+        verified.vouchers.forEach(function (v) { voucherTypes.push(v.type); });
+      } else {
+        verified.vouchers.forEach(function (v) {
+          voucherTypes.push(v.type);
+          (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+        });
+      }
     } else {
       if (!verified) return { ok: false, error: '회원 확인이 필요합니다.' };
       allow = ALL_ROOM_IDS.slice();
@@ -1526,11 +1531,15 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       return { ok: false, error: policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', code: 'nights' };
     }
 
-    /* 바우처 등급별 사용 가능 날짜 · 연휴 추가금 */
+    /* 바우처 등급별 사용 가능 날짜 · 유효기간 · 연휴 추가금 */
     if (p.type === 'voucher') {
       for (var i = 0; i < verified.vouchers.length; i++) {
-        var rule = voucherRule(verified.vouchers[i].type, p.desiredDate);
-        if (!rule.ok) return { ok: false, error: verified.vouchers[i].no + ' — ' + rule.reason, code: 'voucher_date' };
+        var vv = verified.vouchers[i];
+        if (vv.until && p.desiredDate > vv.until) {
+          return { ok: false, error: vv.no + ' — 바우처 유효기간(' + vv.until + '까지) 내 날짜만 예약 가능합니다.', code: 'voucher_date' };
+        }
+        var rule = voucherRule(vv.type, p.desiredDate);
+        if (!rule.ok) return { ok: false, error: vv.no + ' — ' + rule.reason, code: 'voucher_date' };
         surcharge += rule.surchargePer;
       }
     }
@@ -1746,7 +1755,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       $('#verifiedTitle').textContent = d.vouchers[0].ownerName + ' 님의 바우처가 확인되었습니다';
       $('#verifiedSub').textContent = '숙박 바우처 ' + d.vouchers.length + '매 · 예약자 ' + d.name;
       d.vouchers.forEach(function (v) {
-        chips.push('<span class="chip ' + (v.type === 'VIP 바우처' ? 'gold' : '') + '">' + esc(v.no) + ' · ' + esc(v.type) + '</span>');
+        var rtText = v.roomType ? ' · ' + v.roomType : '';
+        var untilText = v.until ? ' · ~' + v.until.replace(/-/g, '.') : '';
+        chips.push('<span class="chip ' + (v.type === 'VIP 바우처' ? 'gold' : '') + '">' + esc(v.no) + ' · ' + esc(v.type + rtText + untilText) + '</span>');
       });
       chips.push('<span class="chip">등록 바우처 ' + d.vouchers.length + '매</span>');
     } else {
@@ -1842,6 +1853,11 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var date = $('#desiredDate').value;
     var lines = [], blocked = false, surcharge = 0;
     wz.verified.vouchers.forEach(function (v) {
+      if (v.until && date > v.until) {
+        blocked = true;
+        lines.push('<b>' + esc(v.no) + ' (' + esc(v.type) + ')</b> — 유효기간(' + esc(v.until) + '까지)을 초과한 날짜입니다.');
+        return;
+      }
       var r = voucherRule(v.type, date);
       if (!r.ok) { blocked = true; lines.push('<b>' + esc(v.no) + ' (' + esc(v.type) + ')</b> — ' + esc(r.reason)); }
       else if (r.surchargePer) { surcharge += r.surchargePer; lines.push('<b>' + esc(v.no) + ' (' + esc(v.type) + ')</b> — 주말·연휴 사용으로 1매당 ' + money(r.surchargePer) + ' 추가'); }

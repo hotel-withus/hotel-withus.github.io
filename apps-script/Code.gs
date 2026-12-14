@@ -549,6 +549,7 @@ function voucherObjects_(t) {
       var until = explicitUntil || (issued ? addYearsStr_(issued, 2) : '');
       var buyer = bl.buyerCol >= 0 ? str_(row[bl.buyerCol]) : '';
       var guest = bl.guestCol >= 0 ? str_(row[bl.guestCol]) : '';
+      var roomType = bl.roomCol >= 0 ? str_(row[bl.roomCol]) : '';
       var vType = normVoucherType_(bl.typeCol >= 0 ? row[bl.typeCol] : '', no, bl.noCol);
       out.push({
         _row: i + t.headerRow + 2,
@@ -557,6 +558,8 @@ function voucherObjects_(t) {
         name: guest || buyer,
         buyer: buyer,
         phone: '',
+        roomType: roomType,
+        issued: issued,
         type: vType,
         typeRaw: vType,
         used: isUsed_(returned) || !!bookingId,
@@ -780,6 +783,15 @@ function verifyMember_(p) {
   });
 }
 
+function voucherAllowedRooms_(v) {
+  var rt = String(v.roomType || '').replace(/\s+/g, '');
+  if (rt.indexOf('스위트') >= 0 || rt.indexOf('주니어') >= 0) return ALL_ROOM_IDS.slice();
+  if (rt.indexOf('디럭스') >= 0) {
+    return ['deluxeDouble', 'deluxeTwin', 'deluxeOndol', 'deluxeFamily', 'petDouble', 'petTwin', 'premiumDoubleTwin'];
+  }
+  return VOUCHER_ROOM_ALLOW[v.type] || [];
+}
+
 function verifyVouchers_(p) {
   var nos = p.voucherNos;
   if (typeof nos === 'string') nos = nos.split(',');
@@ -789,8 +801,8 @@ function verifyVouchers_(p) {
   if (res.bad.length) return fail_(res.bad.join(' / '), 'invalid_voucher');
   var allow = [];
   var out = res.found.map(function (v) {
-    (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
-    return { no: v.no, ownerName: v.name, type: v.type, until: v.until };
+    voucherAllowedRooms_(v).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+    return { no: v.no, ownerName: v.name, type: v.type, roomType: v.roomType || '', issued: v.issued || '', until: v.until || '' };
   });
   return ok_({ kind: 'voucher', vouchers: out, rooms: allow });
 }
@@ -927,7 +939,7 @@ function validateBooking_(p, verified) {
   if (p.type === 'voucher') {
     if (!verified || !verified.vouchers || !verified.vouchers.length) return fail_('바우처 확인이 필요합니다.', 'invalid_voucher');
     verified.vouchers.forEach(function (v) {
-      (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+      voucherAllowedRooms_(v).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
     });
   } else {
     if (!verified) return fail_('회원 확인이 필요합니다.', 'not_found');
@@ -951,8 +963,12 @@ function validateBooking_(p, verified) {
 
   if (p.type === 'voucher') {
     for (var i = 0; i < verified.vouchers.length; i++) {
-      var rule = voucherRule_(verified.vouchers[i].type, date);
-      if (!rule.ok) return fail_(verified.vouchers[i].no + ' — ' + rule.reason, 'voucher_date');
+      var vv = verified.vouchers[i];
+      if (vv.until && date > vv.until) {
+        return fail_(vv.no + ' — 바우처 유효기간(' + vv.until + '까지) 내 날짜만 예약 가능합니다.', 'voucher_date');
+      }
+      var rule = voucherRule_(vv.type, date);
+      if (!rule.ok) return fail_(vv.no + ' — ' + rule.reason, 'voucher_date');
       surcharge += rule.surchargePer;
     }
   }

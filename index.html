@@ -2196,12 +2196,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (selectedPartialOcean()) {
       rows.push(['뷰차지 (파샬오션뷰)', money(PARTIAL_OCEAN_FEE * nights) + ' (' + nights + '박 · 현장결제)']);
     }
+    var memberRateRes = null;
     if (wz.type === 'member' && wz.verified && date && rt) {
-      var rateRes = calcMemberStayRate(rt.id, date, nights, wz.verified.osTier, wz.verified.rates);
-      if (rateRes) {
-        var tierTxt = rateRes.tier === 'suite' ? '스위트 오너쉽' : '디럭스 오너쉽';
+      memberRateRes = calcMemberStayRate(rt.id, date, nights, wz.verified.osTier, wz.verified.rates);
+      if (memberRateRes) {
+        var tierTxt = memberRateRes.tier === 'suite' ? '스위트 오너쉽' : '디럭스 오너쉽';
         var extraTxt = rt.group === 'pet' ? ' (펫 동반 1마리 40,000원 / 2마리 70,000원 별도)' : '';
-        rows.push(['적용 요금 (' + tierTxt + ')', money(rateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
+        rows.push(['적용 요금 (' + tierTxt + ')', money(memberRateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
       }
     }
     var extraOnsiteTotal = 0;
@@ -2243,7 +2244,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       var agp = $('#actualGuestPhone').value.trim() || '미입력';
       rows.push(['실제 투숙자', agn + ' · ' + agp]);
     }
-    if (extraOnsiteTotal > 0) {
+    if (wz.type === 'member' && memberRateRes) {
+      var memTotal = memberRateRes.total + extraOnsiteTotal;
+      rows.push(['총 예상 결제금액 (현장결제)', money(memTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
+    } else if (extraOnsiteTotal > 0) {
       rows.push(['예상 추가요금 (현장결제)', money(extraOnsiteTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
     } else if (wz.type === 'voucher') {
       rows.push(['예상 추가요금 (현장결제)', '0원' + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
@@ -2278,6 +2282,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var prefixTags = [];
     if (selectedPartialOcean()) {
       prefixTags.push('[옵션: 디럭스 트윈 파샬오션뷰 · 뷰차지 ' + money(PARTIAL_OCEAN_FEE * nightsVal) + ' 현장결제]');
+    }
+    if (wz.type === 'member' && wz.verified && $('#desiredDate').value && wz.roomId) {
+      var mRate = calcMemberStayRate(wz.roomId, $('#desiredDate').value, nightsVal, wz.verified.osTier, wz.verified.rates);
+      if (mRate) {
+        var mTierTxt = mRate.tier === 'suite' ? '스위트 오너쉽' : '디럭스 오너쉽';
+        prefixTags.push('[멤버십 적용 요금: ' + mTierTxt + ' · ' + money(mRate.total) + ']');
+      }
     }
     if (isDeluxeVoucher() && wz.roomId) {
       var selRt = roomById(wz.roomId);
@@ -2403,11 +2414,25 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       onsiteTotal += Number(b.holidaySurcharge);
       rows.push(['연휴 추가금', money(b.holidaySurcharge) + ' (현장결제)']);
     }
+    if (b.type === 'member') {
+      var mMatch = reqStr.match(/\[멤버십 적용 요금:\s*([^·\]]+)·\s*([\d,]+)원\]/);
+      var mTierName = mMatch ? mMatch[1].trim() : ((wz.verified && wz.verified.osTier === 'suite') ? '스위트 오너쉽' : '디럭스 오너쉽');
+      var mRoomAmt = mMatch ? Number(mMatch[2].replace(/,/g, '')) : (function () {
+        var fb = calcMemberStayRate(b.roomId, b.desiredDate, n, wz.verified ? wz.verified.osTier : 'deluxe', wz.verified ? wz.verified.rates : DEFAULT_OS_RATES);
+        return fb ? fb.total : 0;
+      })();
+      if (mRoomAmt > 0) {
+        rows.push(['적용 요금 (' + mTierName + ')', money(mRoomAmt) + ' (' + n + '박 기준)']);
+        rows.push(['총 예상 결제금액 (현장결제)', money(mRoomAmt + onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+      }
+    }
     if (b.extraRooms) rows.push(['추가 객실', b.extraRooms + '실 · ' + (b.extraRoomName || b.extraRoomType)]);
-    if (onsiteTotal > 0) {
-      rows.push(['예상 추가요금 (현장결제)', money(onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
-    } else if (b.type === 'voucher') {
-      rows.push(['예상 추가요금 (현장결제)', '0원' + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+    if (b.type !== 'member') {
+      if (onsiteTotal > 0) {
+        rows.push(['예상 추가요금 (현장결제)', money(onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+      } else if (b.type === 'voucher') {
+        rows.push(['예상 추가요금 (현장결제)', '0원' + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+      }
     }
     if (b.requests) rows.push(['요청사항', b.requests]);
     return rows;

@@ -652,7 +652,8 @@ function couponFields_(t) {
     no: col_(t, ['쿠폰번호', '쿠폰 번호'], 1),
     name: col_(t, ['수령자', '성명', '이름', '회원명', '소지자'], 5),
     type: col_(t, ['타입', '종류', '구분', '등급'], 2),
-    used: col_(t, ['회수일', '사용여부', '사용'], 4),
+    used: col_(t, ['회수일', '사용여부', '사용'], -1),
+    confirmed: col_(t, ['확정일', '예약확정일'], -1),
     until: col_(t, ['유효기간', '만료일'], -1)
   };
 }
@@ -662,18 +663,30 @@ function couponObjects_(t) {
   var blocks = [];
   for (var c = 0; c < t.headers.length; c++) {
     if (normKey_(t.headers[c]) === '쿠폰번호') {
+      function findRel(names, defOff) {
+        for (var off = 1; off <= 8; off++) {
+          if (c + off >= t.headers.length) break;
+          var key = normKey_(t.headers[c + off]);
+          if (key === '쿠폰번호') break;
+          for (var ni = 0; ni < names.length; ni++) {
+            if (key.indexOf(normKey_(names[ni])) >= 0) return c + off;
+          }
+        }
+        return defOff >= 0 && (c + defOff < t.headers.length) ? c + defOff : -1;
+      }
       blocks.push({
         noCol: c,
-        typeCol: c + 1 < t.headers.length ? c + 1 : -1,
-        issuedCol: c + 2 < t.headers.length ? c + 2 : -1,
-        returnedCol: c + 3 < t.headers.length ? c + 3 : -1,
-        receiverCol: c + 4 < t.headers.length ? c + 4 : -1
+        typeCol: findRel(['타입', '종류', '구분'], 1),
+        issuedCol: findRel(['발행일'], 2),
+        confirmedCol: findRel(['확정일', '예약확정일'], -1),
+        returnedCol: findRel(['회수일', '사용여부', '사용'], 3),
+        receiverCol: findRel(['수령자', '성명', '이름', '투숙객'], 4)
       });
     }
   }
   if (!blocks.length) {
     var f = couponFields_(t);
-    blocks.push({ noCol: f.no, typeCol: f.type, issuedCol: -1, returnedCol: f.used, receiverCol: f.name });
+    blocks.push({ noCol: f.no, typeCol: f.type, issuedCol: -1, confirmedCol: f.confirmed, returnedCol: f.used, receiverCol: f.name });
   }
   for (var i = 0; i < t.rows.length; i++) {
     var row = t.rows[i];
@@ -682,13 +695,17 @@ function couponObjects_(t) {
       var no = str_(row[bl.noCol]);
       if (!no) continue;
       var issued = bl.issuedCol >= 0 ? normIssuedDate_(row[bl.issuedCol]) : '';
+      var confirmedVal = bl.confirmedCol >= 0 ? str_(row[bl.confirmedCol]) : '';
+      var returnedVal = bl.returnedCol >= 0 ? str_(row[bl.returnedCol]) : '';
+      var isUsed = isUsed_(returnedVal) || isUsed_(confirmedVal);
       out.push({
         _row: i + t.headerRow + 2,
         _cols: bl,
         no: no,
         name: bl.receiverCol >= 0 ? str_(row[bl.receiverCol]) : '',
         type: bl.typeCol >= 0 ? str_(row[bl.typeCol]) : '',
-        used: bl.returnedCol >= 0 ? isUsed_(row[bl.returnedCol]) : false,
+        confirmed: confirmedVal,
+        used: isUsed,
         until: issued ? addYearsStr_(issued, 2) : ''
       });
     }
@@ -1197,7 +1214,9 @@ function markUsed_(b) {
         for (var k = 0; k < cl.length; k++) {
           if (String(cl[k].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
           var ccols = cl[k]._cols;
-          if (ccols.returnedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.returnedCol + 1).setValue(today_());
+          if (ccols.confirmedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.confirmedCol + 1).setValue(today_());
+          else if (ccols.returnedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.returnedCol + 1).setValue(today_());
+          if (ccols.receiverCol >= 0 && b.name) ct.sheet.getRange(cl[k]._row, ccols.receiverCol + 1).setValue(b.name);
         }
       }
     }
@@ -1255,6 +1274,19 @@ function unmarkUsed_(b) {
           if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue('');
           if (cols.bookingCol >= 0) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue('');
           if (cols.guestCol >= 0) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue('');
+        }
+      }
+    }
+    if (b.couponUsed && b.couponNo) {
+      var ct2 = couponTable_();
+      if (ct2) {
+        var cl2 = couponObjects_(ct2);
+        for (var k2 = 0; k2 < cl2.length; k2++) {
+          if (String(cl2[k2].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
+          var ccols2 = cl2[k2]._cols;
+          if (ccols2.confirmedCol >= 0) ct2.sheet.getRange(cl2[k2]._row, ccols2.confirmedCol + 1).setValue('');
+          else if (ccols2.returnedCol >= 0) ct2.sheet.getRange(cl2[k2]._row, ccols2.returnedCol + 1).setValue('');
+          if (ccols2.receiverCol >= 0) ct2.sheet.getRange(cl2[k2]._row, ccols2.receiverCol + 1).setValue('');
         }
       }
     }

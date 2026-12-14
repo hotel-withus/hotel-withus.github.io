@@ -997,7 +997,9 @@ function validateBooking_(p, verified) {
   var policy = dayPolicy_(date);
   var nights = Number(p.nights) || 0;
   if (nights < 1) return fail_('희망 박수를 선택해 주세요.', 'nights');
-  if (nights > policy.maxNights) {
+  if (p.type === 'voucher') {
+    if (nights > 3) return fail_('바우처 예약은 최대 3박까지 신청할 수 있습니다.', 'nights');
+  } else if (nights > policy.maxNights) {
     return fail_(policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', 'nights');
   }
   if (p.type === 'member') {

@@ -175,9 +175,9 @@ a{color:inherit}
 .room-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 .room-card:hover img{transform:scale(1.045)}
 .room-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,11,0) 34%,rgba(8,9,11,.72) 78%,rgba(8,9,11,.92))}
-.room-card .room-meta{position:relative;z-index:2;padding:16px;color:#fff}
-.room-card h3{font-family:var(--font-serif);font-size:1.02rem;font-weight:600;letter-spacing:-.01em}
-.room-card p{font-size:.82rem;color:rgba(255,255,255,.78);margin-top:5px}
+.room-card .room-meta{position:relative;z-index:2;width:100%;padding:16px 12px;color:#fff}
+.room-card h3{font-family:var(--font-serif);font-size:clamp(.92rem,1.1vw,1rem);font-weight:600;letter-spacing:-.02em}
+.room-card p{font-size:clamp(.66rem,.85vw,.74rem);letter-spacing:-.045em;white-space:nowrap;color:rgba(255,255,255,.8);margin-top:5px}
 .room-card .room-no{position:absolute;top:16px;left:20px;z-index:2;font-family:var(--font-num);font-size:.72rem;letter-spacing:.24em;color:rgba(255,255,255,.82)}
 
 /* ---------- 멤버십 ---------- */
@@ -530,7 +530,6 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       <div class="sec-head">
         <p class="eyebrow">Rooms</p>
         <h2>객실 둘러보기</h2>
-        <p>정동진의 바다를 마주한 아홉 가지 객실 타입. 회원·바우처 조건과 투숙 인원, 날짜에 따라 신청할 수 있는 객실과 숙박 가능 박수가 달라집니다.</p>
       </div>
       <div class="room-grid">
         <article class="room-card">

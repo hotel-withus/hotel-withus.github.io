@@ -1,0 +1,980 @@
+/**
+ * ============================================================================
+ *  호텔위더스 정동진 — 회원/바우처 예약센터 백엔드 (Google Apps Script)
+ * ============================================================================
+ *  · 이 파일 하나를 스프레드시트에 연결된 Apps Script 편집기에 붙여넣고
+ *    웹앱으로 배포하면 아래 3개 스프레드시트를 직접 열어 읽고 씁니다.
+ *      1) 통합관리 허브        : 1PhXFJGQyewLQlosU2tVJNvGBTlCdDc1KEcVm_k7hnuQ
+ *      2) 오너쉽 회원관리       : 1fmoDDbEnSZRTVq0n1KgaTZZJy84ALG6LqMj7XW4cdoc (gid 1594298429)
+ *      3) 바우처/쿠폰 관리대장  : 1HFGCRlBaCrzCI2LvDy90Z6rcEJIydNbvPa0LjV8rxGQ (gid 1485963883)
+ *      4) 예약요청 리스트       : 126Uq3g5ZdOizJ8WlowylvfQYYh4tcdO47RiulSkytHI (gid 0)
+ *  · 새 홈페이지에서 접수된 예약은 예약요청 시트의 `Bookings` 탭에 쌓입니다.
+ *    (없으면 setup() 또는 첫 접수 시 자동으로 만들고 서식을 지정합니다.)
+ *  · 실제 회원 개인정보는 이 파일이나 index-v2.html에 절대 넣지 마세요.
+ *    모든 개인정보는 위 구글 시트에만 있습니다.
+ *
+ *  [배포 순서]
+ *   1. 스프레드시트 → 확장 프로그램 → Apps Script → 이 코드 전체 붙여넣기
+ *   2. (선택) setup() 실행 → Bookings / Coupons 탭 생성 및 서식 확인
+ *   3. diagnose() 실행 → 로그에서 시트/컬럼 인식 결과 확인
+ *   4. 배포 → 새 배포 → 웹앱 / 실행: 나 / 액세스: 모든 사용자
+ *   5. 배포 URL을 index-v2.html 의 CONFIG.APPS_SCRIPT_URL 에 입력
+ * ============================================================================
+ */
+
+/* ----------------------------- 설정 ----------------------------- */
+var CONFIG = {
+  HUB_SHEET_ID: '1PhXFJGQyewLQlosU2tVJNvGBTlCdDc1KEcVm_k7hnuQ',
+
+  MEMBER_SHEET_ID: '1fmoDDbEnSZRTVq0n1KgaTZZJy84ALG6LqMj7XW4cdoc',
+  MEMBER_SHEET_GID: 1594298429,
+
+  VOUCHER_SHEET_ID: '1HFGCRlBaCrzCI2LvDy90Z6rcEJIydNbvPa0LjV8rxGQ',
+  VOUCHER_SHEET_GID: 1485963883,
+
+  BOOKING_SHEET_ID: '126Uq3g5ZdOizJ8WlowylvfQYYh4tcdO47RiulSkytHI',
+
+  BOOKING_TAB: 'Bookings',     /* 새 접수분이 쌓이는 탭 (없으면 자동 생성) */
+  COUPON_TAB: 'Coupons',       /* 업그레이드 쿠폰 탭 (없으면 CU2600000 단일 쿠폰으로 동작) */
+
+  /* 관리자 PIN — index-v2.html 의 CONFIG.ADMIN_PIN 과 반드시 동일하게 */
+  ADMIN_PIN: '1979',
+
+  TIMEZONE: 'Asia/Seoul',
+  DEBUG: false
+};
+
+/* 박수 정책 · 연휴 · 성수기 (index-v2.html 과 동일하게 유지) */
+var HOLIDAYS = {
+  '2026-01-01': 1, '2026-02-16': 1, '2026-02-17': 1, '2026-02-18': 1,
+  '2026-03-01': 1, '2026-05-05': 1, '2026-05-24': 1, '2026-06-06': 1,
+  '2026-08-15': 1, '2026-09-24': 1, '2026-09-25': 1, '2026-09-26': 1,
+  '2026-10-03': 1, '2026-10-09': 1, '2026-12-25': 1,
+  '2027-01-01': 1, '2027-02-06': 1, '2027-02-07': 1, '2027-02-08': 1,
+  '2027-03-01': 1, '2027-05-05': 1, '2027-05-13': 1, '2027-06-06': 1,
+  '2027-08-15': 1, '2027-09-14': 1, '2027-09-15': 1, '2027-09-16': 1,
+  '2027-10-03': 1, '2027-10-09': 1, '2027-12-25': 1
+};
+
+/* 객실 타입 9종 (index-v2.html 과 동일) */
+var ROOM_TYPES = [
+  { id: 'deluxeDouble', name: '디럭스 더블', min: 2, max: 2, group: 'deluxe' },
+  { id: 'deluxeTwin', name: '디럭스 트윈', min: 2, max: 3, group: 'deluxe' },
+  { id: 'deluxeOndol', name: '디럭스 온돌', min: 3, max: 4, group: 'deluxe' },
+  { id: 'deluxeFamily', name: '디럭스 패밀리 트윈', min: 2, max: 4, group: 'deluxe' },
+  { id: 'petDouble', name: '디럭스 펫룸 더블', min: 2, max: 2, group: 'pet' },
+  { id: 'petTwin', name: '디럭스 펫룸 트윈', min: 2, max: 3, group: 'pet' },
+  { id: 'premiumDoubleTwin', name: '프리미엄 더블 트윈', min: 2, max: 4, group: 'premium' },
+  { id: 'juniorSuite', name: '주니어 스위트', min: 3, max: 4, group: 'junior' },
+  { id: 'juniorSuiteOcean', name: '주니어 스위트 오션뷰', min: 3, max: 4, group: 'junior' }
+];
+var ALL_ROOM_IDS = ROOM_TYPES.map(function (r) { return r.id; });
+var DELUXE_IDS = ['deluxeDouble', 'deluxeTwin', 'deluxeOndol', 'deluxeFamily', 'petDouble', 'petTwin'];
+
+/* 바우처 등급별 신청 가능 객실 (호텔 정책에 맞게 조정) */
+var VOUCHER_ROOM_ALLOW = {
+  '일반 바우처': DELUXE_IDS.concat(['premiumDoubleTwin']),
+  'VIP 바우처': ALL_ROOM_IDS.slice()
+};
+
+/* ----------------------------- 웹앱 진입점 ----------------------------- */
+function doGet(e) {
+  return handle_(e, (e && e.parameter) || {});
+}
+
+function doPost(e) {
+  var params = {};
+  try {
+    if (e && e.postData && e.postData.contents) {
+      var raw = e.postData.contents;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        params = parsed;
+        if (parsed.payload && typeof parsed.payload === 'object') {
+          params = merge_(params, parsed.payload);
+        }
+      }
+    }
+  } catch (err) {
+    /* JSON이 아니면 form 파라미터로 처리 */
+    if (e && e.parameter) params = merge_(params, e.parameter);
+  }
+  if (e && e.parameter) params = merge_(params, e.parameter);
+  return handle_(e, params);
+}
+
+function handle_(e, params) {
+  var action = String(params.action || '').trim();
+  var result;
+  try {
+    result = route_(action, params);
+  } catch (err) {
+    result = { ok: false, error: '서버 오류: ' + (err && err.message ? err.message : err), code: 'server_error' };
+    if (CONFIG.DEBUG) console.error(err);
+  }
+  result.version = '1.0.0';
+  var callback = params.callback;
+  if (callback && /^[A-Za-z0-9_$.]+$/.test(String(callback))) {
+    return ContentService
+      .createTextOutput(String(callback) + '(' + JSON.stringify(result) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function route_(action, p) {
+  switch (action) {
+    case 'ping': return { ok: true, data: { pong: true, time: nowIso_() } };
+    case 'verifyMember': return verifyMember_(p);
+    case 'verifyVouchers': return verifyVouchers_(p);
+    case 'verifyCoupon': return verifyCoupon_(p);
+    case 'createBooking': return createBooking_(p);
+    case 'lookup': return lookup_(p);
+    case 'adminList': return adminList_(p);
+    case 'adminUpdate': return adminUpdate_(p);
+    default: return { ok: false, error: '알 수 없는 요청입니다.', code: 'unknown_action' };
+  }
+}
+
+/* ----------------------------- 공통 유틸 ----------------------------- */
+function merge_(a, b) {
+  var out = {};
+  var k;
+  for (k in a) if (a.hasOwnProperty(k)) out[k] = a[k];
+  for (k in b) if (b.hasOwnProperty(k)) out[k] = b[k];
+  return out;
+}
+function nowIso_() {
+  return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
+}
+function today_() {
+  return Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+}
+function pad_(n) { return (n < 10 ? '0' : '') + n; }
+function fmtDateTime_(d) {
+  if (!d) return '';
+  if (typeof d === 'string') return d;
+  return Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm');
+}
+function digits_(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+function normName_(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toLowerCase(); }
+function normKey_(v) { return String(v == null ? '' : v).replace(/[\s\-_]/g, '').toLowerCase(); }
+function str_(v) { return v == null ? '' : String(v).trim(); }
+function fail_(msg, code) { return { ok: false, error: msg, code: code || 'error' }; }
+function ok_(data) { return { ok: true, data: data }; }
+
+function dayPolicy_(dateStr) {
+  var parts = String(dateStr).split('-');
+  var y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
+  var dow = new Date(y, m - 1, d).getDay();
+  var isPeak = (m === 7 || m === 8) || (m === 12 && d === 31);
+  var isWeekend = (dow === 5 || dow === 6);
+  var isHoliday = !!HOLIDAYS[dateStr] || isWeekend;
+  var key = isPeak ? 'peak' : (isHoliday ? 'holiday' : 'weekday');
+  var maxNights = y <= 2026 ? (key === 'peak' ? 1 : 2) : 5;
+  return {
+    key: key, maxNights: maxNights, year: y,
+    label: key === 'peak' ? '성수기' : (key === 'holiday' ? '주말·연휴' : '비수기 주중')
+  };
+}
+
+function voucherRule_(type, dateStr) {
+  var p = dayPolicy_(dateStr);
+  var vip = String(type).indexOf('VIP') >= 0;
+  var isLastDay = String(dateStr).slice(5) === '12-31';
+  if (vip) {
+    if (isLastDay) return { ok: false, reason: 'VIP바우처는 12월 31일에는 사용할 수 없습니다.', surchargePer: 0, policy: p };
+    return { ok: true, surchargePer: 0, policy: p };
+  }
+  if (p.key === 'peak') return { ok: false, reason: '일반바우처는 성수기(7~8월, 12/31)에는 사용할 수 없습니다. VIP바우처로 문의해 주세요.', surchargePer: 0, policy: p };
+  return { ok: true, surchargePer: p.key === 'holiday' ? 50000 : 0, policy: p };
+}
+
+function roomById_(id) {
+  for (var i = 0; i < ROOM_TYPES.length; i++) if (ROOM_TYPES[i].id === id) return ROOM_TYPES[i];
+  return null;
+}
+
+/* ----------------------------- 시트 읽기 ----------------------------- */
+function ssById_(id) {
+  return SpreadsheetApp.openById(id);
+}
+
+function sheetByGid_(ss, gid) {
+  if (gid === undefined || gid === null || gid === '') return null;
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    if (String(sheets[i].getSheetId()) === String(gid)) return sheets[i];
+  }
+  return null;
+}
+
+function sheetByHints_(ss, hints, fallbackFirst) {
+  var sheets = ss.getSheets();
+  for (var h = 0; h < hints.length; h++) {
+    var hint = String(hints[h]).replace(/\s/g, '');
+    for (var i = 0; i < sheets.length; i++) {
+      var nm = String(sheets[i].getName()).replace(/\s/g, '');
+      if (nm.indexOf(hint) >= 0) return sheets[i];
+    }
+  }
+  return fallbackFirst ? sheets[0] : null;
+}
+
+/** 헤더 행을 찾아 {sheet, headerRow, headers[], rows[][], map{}} 반환 */
+function readTable_(sheet, headerKeywords) {
+  var values = sheet.getDataRange().getValues();
+  if (!values.length) return { sheet: sheet, headerRow: 0, headers: [], rows: [], map: {} };
+  var headerRow = -1;
+  var limit = Math.min(values.length, 12);
+  for (var r = 0; r < limit; r++) {
+    var row = values[r];
+    for (var c = 0; c < row.length; c++) {
+      var cell = normKey_(row[c]);
+      for (var k = 0; k < headerKeywords.length; k++) {
+        if (cell === normKey_(headerKeywords[k])) { headerRow = r; break; }
+      }
+      if (headerRow >= 0) break;
+    }
+    if (headerRow >= 0) break;
+  }
+  if (headerRow < 0) headerRow = 0;   /* 헤더를 못 찾으면 1행을 헤더로 간주 */
+  var headers = values[headerRow] || [];
+  var rows = values.slice(headerRow + 1);
+  var map = {};
+  for (var i = 0; i < headers.length; i++) map[normKey_(headers[i])] = i;
+  return { sheet: sheet, headerRow: headerRow, headers: headers, rows: rows, map: map };
+}
+
+/** 헤더 이름 후보들로 컬럼 인덱스 찾기 (없으면 -1) */
+function col_(table, names, fallbackIndex) {
+  for (var i = 0; i < names.length; i++) {
+    var key = normKey_(names[i]);
+    if (table.map[key] !== undefined) return table.map[key];
+  }
+  /* 부분 일치 */
+  for (var h = 0; h < table.headers.length; h++) {
+    var hk = normKey_(table.headers[h]);
+    for (var j = 0; j < names.length; j++) {
+      if (hk && hk.indexOf(normKey_(names[j])) >= 0) return h;
+    }
+  }
+  return (fallbackIndex === undefined ? -1 : fallbackIndex);
+}
+
+/* ----------------------------- 회원 시트 ----------------------------- */
+function memberTable_() {
+  var ss = ssById_(CONFIG.MEMBER_SHEET_ID);
+  var sheet = sheetByGid_(ss, CONFIG.MEMBER_SHEET_GID) || sheetByHints_(ss, ['오너쉽', '회원'], true);
+  var t = readTable_(sheet, ['회원번호', '회원 명', '성명']);
+  t.ss = ss;
+  return t;
+}
+
+function memberFields_(t) {
+  return {
+    no: col_(t, ['회원번호', '회원 번호'], 1),
+    name: col_(t, ['회원명', '성명', '이름'], 2),
+    phone: col_(t, ['연락처', '휴대폰', '전화번호'], 3),
+    room: col_(t, ['소유호실', '호실'], 9),
+    memo: col_(t, ['비고', '메모'], 10),
+    usage: col_(t, ['주중1', '주중 1'], 4)   /* 시작 열: 주중1, 이후 +1..+4 */
+  };
+}
+
+function memberObjects_(t) {
+  var f = memberFields_(t);
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var row = t.rows[i];
+    var no = str_(row[f.no]);
+    if (!no) continue;
+    var usage = {};
+    var uKeys = ['weekday1', 'weekday2', 'holiday1', 'holiday2', 'peak1'];
+    for (var u = 0; u < uKeys.length; u++) {
+      var idx = f.usage >= 0 ? f.usage + u : -1;
+      usage[uKeys[u]] = idx >= 0 ? fmtCell_(row[idx]) : '';
+    }
+    out.push({
+      _row: i + t.headerRow + 2,
+      no: no,
+      name: str_(row[f.name]),
+      phone: str_(row[f.phone]),
+      roomOwned: f.room >= 0 ? str_(row[f.room]) : '',
+      memo: f.memo >= 0 ? str_(row[f.memo]) : '',
+      usage: usage
+    });
+  }
+  return out;
+}
+
+function fmtCell_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return Utilities.formatDate(v, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  }
+  return String(v).trim();
+}
+
+function usageText_(u) {
+  if (!u) return '';
+  var c = { weekday: 0, holiday: 0, peak: 0 };
+  ['weekday1', 'weekday2'].forEach(function (k) { if (u[k]) c.weekday++; });
+  ['holiday1', 'holiday2'].forEach(function (k) { if (u[k]) c.holiday++; });
+  if (u.peak1) c.peak++;
+  return '주중 ' + c.weekday + '/2 · 주말연휴 ' + c.holiday + '/2 · 성수기 ' + c.peak + '/1 사용';
+}
+
+function findMember_(no, name, phone) {
+  var t = memberTable_();
+  var list = memberObjects_(t);
+  var n = String(no || '').trim().toUpperCase();
+  for (var i = 0; i < list.length; i++) {
+    var m = list[i];
+    if (String(m.no).toUpperCase() === n &&
+        normName_(m.name) === normName_(name) &&
+        digits_(m.phone) === digits_(phone)) {
+      return m;
+    }
+  }
+  return null;
+}
+
+/* ----------------------------- 바우처/쿠폰 시트 ----------------------------- */
+function voucherTable_() {
+  var ss = ssById_(CONFIG.VOUCHER_SHEET_ID);
+  var sheet = sheetByGid_(ss, CONFIG.VOUCHER_SHEET_GID) ||
+    sheetByHints_(ss, ['바우쳐', '바우처'], true);
+  var t = readTable_(sheet, ['바우처번호', '바우쳐번호', '바우처 번호', '쿠폰번호']);
+  t.ss = ss;
+  return t;
+}
+
+function voucherFields_(t) {
+  return {
+    no: col_(t, ['바우처번호', '바우쳐번호', '바우처 번호', '번호'], 0),
+    name: col_(t, ['성명', '이름', '회원명', '예약자', '소지자'], 1),
+    phone: col_(t, ['연락처', '휴대폰', '전화번호'], 2),
+    type: col_(t, ['구분', '등급', '종류', '유형'], 3),
+    used: col_(t, ['사용여부', '사용 여부', '사용'], 4),
+    until: col_(t, ['유효기간', '만료일', '사용기한'], 5),
+    usedAt: col_(t, ['사용일', '사용일자'], -1),
+    bookingId: col_(t, ['예약번호', '접수번호'], -1),
+    memo: col_(t, ['비고', '메모'], -1)
+  };
+}
+
+function isUsed_(v) {
+  var s = normKey_(v);
+  if (!s) return false;
+  if (s === 'n' || s === 'no' || s === '미사용' || s === 'false' || s === '0') return false;
+  if (s === 'y' || s === 'yes' || s === 'o' || s === 'true' || s === '1') return true;
+  if (s.indexOf('사용') >= 0) return s.indexOf('미사용') < 0;
+  return true;   /* 날짜가 적혀 있으면 사용한 것으로 간주 */
+}
+
+function normVoucherType_(v) {
+  var s = String(v == null ? '' : v);
+  return s.toUpperCase().indexOf('VIP') >= 0 ? 'VIP 바우처' : '일반 바우처';
+}
+
+function voucherObjects_(t) {
+  var f = voucherFields_(t);
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var row = t.rows[i];
+    var no = str_(row[f.no]);
+    if (!no) continue;
+    out.push({
+      _row: i + t.headerRow + 2,
+      no: no,
+      name: str_(row[f.name]),
+      phone: str_(row[f.phone]),
+      type: normVoucherType_(f.type >= 0 ? row[f.type] : ''),
+      typeRaw: str_(f.type >= 0 ? row[f.type] : ''),
+      used: f.used >= 0 ? isUsed_(row[f.used]) : false,
+      until: f.until >= 0 ? fmtCell_(row[f.until]) : '',
+      memo: f.memo >= 0 ? str_(row[f.memo]) : ''
+    });
+  }
+  return out;
+}
+
+function findVouchers_(nos) {
+  var t = voucherTable_();
+  var list = voucherObjects_(t);
+  var found = [], bad = [];
+  for (var i = 0; i < nos.length; i++) {
+    var want = String(nos[i] || '').trim().toUpperCase();
+    if (!want) continue;
+    var hit = null;
+    for (var j = 0; j < list.length; j++) {
+      if (String(list[j].no).toUpperCase() === want) { hit = list[j]; break; }
+    }
+    if (!hit) { bad.push(want + ' — 등록되지 않은 바우처 번호입니다.'); continue; }
+    if (hit.used) { bad.push(want + ' — 이미 사용된 바우처입니다.'); continue; }
+    if (hit.until && hit.until < today_()) { bad.push(want + ' — 유효기간이 지났습니다. (' + hit.until + '까지)'); continue; }
+    found.push(hit);
+  }
+  return { found: found, bad: bad, table: t };
+}
+
+function couponTable_() {
+  var ss = ssById_(CONFIG.VOUCHER_SHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.COUPON_TAB) || sheetByHints_(ss, ['쿠폰'], false);
+  if (!sheet) return null;
+  var t = readTable_(sheet, ['쿠폰번호', '쿠폰 번호']);
+  t.ss = ss;
+  return t;
+}
+
+function couponFields_(t) {
+  return {
+    no: col_(t, ['쿠폰번호', '쿠폰 번호'], 0),
+    name: col_(t, ['성명', '이름', '회원명', '소지자'], 1),
+    type: col_(t, ['종류', '구분', '등급'], 2),
+    used: col_(t, ['사용여부', '사용'], 3),
+    until: col_(t, ['유효기간', '만료일'], 4)
+  };
+}
+
+function couponObjects_(t) {
+  var f = couponFields_(t);
+  var out = [];
+  for (var i = 0; i < t.rows.length; i++) {
+    var row = t.rows[i];
+    var no = str_(row[f.no]);
+    if (!no) continue;
+    out.push({
+      _row: i + t.headerRow + 2,
+      no: no,
+      name: str_(row[f.name]),
+      type: str_(f.type >= 0 ? row[f.type] : ''),
+      used: f.used >= 0 ? isUsed_(row[f.used]) : false,
+      until: f.until >= 0 ? fmtCell_(row[f.until]) : ''
+    });
+  }
+  return out;
+}
+
+/* ----------------------------- 예약 접수 시트 ----------------------------- */
+var BOOKING_HEADERS = [
+  '접수번호', '접수일시', '유형', '인증번호', '바우처', '바우처등급', '예약자', '연락처', '이메일',
+  '투숙희망일', '박수', '체크아웃', '인원', '객실타입', '객실ID', '쿠폰사용', '쿠폰종류', '쿠폰번호',
+  '뷰차지', '연휴추가금', '추가객실수', '추가객실타입', '요청사항', '개인정보동의', '상태', '관리자메모', '처리일시'
+];
+
+function bookingSheet_() {
+  var ss = ssById_(CONFIG.BOOKING_SHEET_ID);
+  var sheet = ss.getSheetByName(CONFIG.BOOKING_TAB);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.BOOKING_TAB);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, BOOKING_HEADERS.length).setValues([BOOKING_HEADERS]);
+    sheet.getRange(1, 1, 1, BOOKING_HEADERS.length).setFontWeight('bold').setBackground('#f1e6d4');
+    sheet.setFrozenRows(1);
+  }
+  sheet.setColumnWidths(1, BOOKING_HEADERS.length, 120);
+  return sheet;
+}
+
+function bookingCell_(b, key) {
+  switch (key) {
+    case '접수번호': return b.id;
+    case '접수일시': return fmtDateTime_(b.createdAtIso || b.createdAt || nowIso_());
+    case '유형': return b.type === 'voucher' ? '바우처' : '멤버십';
+    case '인증번호': return b.credential;
+    case '바우처': return (b.vouchers || []).join(', ');
+    case '바우처등급': return (b.voucherTypes || []).join(', ');
+    case '예약자': return b.name;
+    case '연락처': return b.phone;
+    case '이메일': return b.email;
+    case '투숙희망일': return b.desiredDate;
+    case '박수': return b.nights;
+    case '체크아웃': return b.checkout;
+    case '인원': return b.guests;
+    case '객실타입': return b.roomName;
+    case '객실ID': return b.roomId;
+    case '쿠폰사용': return b.couponUsed ? 'Y' : 'N';
+    case '쿠폰종류': return b.couponUsed ? (b.couponKind === 'junior' ? '주니어 스위트 업그레이드' : '객실 업그레이드') : '';
+    case '쿠폰번호': return b.couponNo || '';
+    case '뷰차지': return b.viewCharge || 0;
+    case '연휴추가금': return b.holidaySurcharge || 0;
+    case '추가객실수': return b.extraRooms || 0;
+    case '추가객실타입': return b.extraRoomType || '';
+    case '요청사항': return b.requests || '';
+    case '개인정보동의': return b.consent ? 'Y' : 'N';
+    case '상태': return b.status || '접수대기';
+    case '관리자메모': return b.memo || '';
+    case '처리일시': return b.updatedAt || '';
+    default: return '';
+  }
+}
+
+function bookingFromRow_(row, map) {
+  function v(name, fallbackIndex) {
+    var idx = map[normKey_(name)];
+    if (idx === undefined) idx = fallbackIndex;
+    return idx === undefined || idx < 0 ? '' : row[idx];
+  }
+  var vouchers = str_(v('바우처', 4));
+  var types = str_(v('바우처등급', 5));
+  return {
+    id: str_(v('접수번호', 0)),
+    createdAt: fmtCell_(v('접수일시', 1)),
+    type: str_(v('유형', 2)) === '바우처' ? 'voucher' : 'member',
+    credential: str_(v('인증번호', 3)),
+    vouchers: vouchers ? vouchers.split(',').map(function (s) { return s.trim(); }) : [],
+    voucherTypes: types ? types.split(',').map(function (s) { return s.trim(); }) : [],
+    name: str_(v('예약자', 6)),
+    phone: str_(v('연락처', 7)),
+    email: str_(v('이메일', 8)),
+    desiredDate: fmtCell_(v('투숙희망일', 9)),
+    nights: Number(v('박수', 10)) || 0,
+    checkout: fmtCell_(v('체크아웃', 11)),
+    guests: Number(v('인원', 12)) || 0,
+    roomName: str_(v('객실타입', 13)),
+    roomId: str_(v('객실ID', 14)),
+    couponUsed: str_(v('쿠폰사용', 15)) === 'Y',
+    couponNo: str_(v('쿠폰번호', 17)),
+    viewCharge: Number(v('뷰차지', 18)) || 0,
+    holidaySurcharge: Number(v('연휴추가금', 19)) || 0,
+    extraRooms: Number(v('추가객실수', 20)) || 0,
+    extraRoomType: str_(v('추가객실타입', 21)),
+    requests: str_(v('요청사항', 22)),
+    status: str_(v('상태', 24)) || '접수대기',
+    memo: str_(v('관리자메모', 25))
+  };
+}
+
+function bookingRows_(sheet) {
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return { map: {}, rows: [] };
+  var headers = values[0];
+  var map = {};
+  for (var i = 0; i < headers.length; i++) map[normKey_(headers[i])] = i;
+  var out = [];
+  for (var r = 1; r < values.length; r++) {
+    if (!str_(values[r][map[normKey_('접수번호')]])) continue;
+    out.push({ rowIndex: r + 1, data: bookingFromRow_(values[r], map) });
+  }
+  return { map: map, rows: out };
+}
+
+/* ----------------------------- API: 검증 ----------------------------- */
+function verifyMember_(p) {
+  var no = str_(p.memberNo);
+  var name = str_(p.name);
+  var phone = str_(p.phone);
+  if (!no || !name || digits_(phone).length < 9) {
+    return fail_('회원번호·이름·연락처를 모두 입력해 주세요.', 'invalid_input');
+  }
+  var m = findMember_(no, name, phone);
+  if (!m) return fail_('입력하신 정보와 일치하는 회원을 찾을 수 없습니다.', 'not_found');
+  return ok_({
+    kind: 'member', memberNo: m.no, name: m.name, phone: m.phone,
+    roomOwned: m.roomOwned, usage: m.usage, usageText: usageText_(m.usage),
+    rooms: ALL_ROOM_IDS.slice()
+  });
+}
+
+function verifyVouchers_(p) {
+  var nos = p.voucherNos;
+  if (typeof nos === 'string') nos = nos.split(',');
+  nos = (nos || []).map(function (v) { return str_(v); }).filter(Boolean).slice(0, 3);
+  if (!nos.length) return fail_('바우처 번호를 입력해 주세요.', 'empty');
+  var res = findVouchers_(nos);
+  if (res.bad.length) return fail_(res.bad.join(' / '), 'invalid_voucher');
+  var allow = [];
+  var out = res.found.map(function (v) {
+    (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+    return { no: v.no, ownerName: v.name, type: v.type, until: v.until };
+  });
+  return ok_({ kind: 'voucher', vouchers: out, rooms: allow });
+}
+
+function verifyCoupon_(p) {
+  var cno = str_(p.couponNo).toUpperCase();
+  if (!/^CU[0-9]{7}$/.test(cno)) return fail_('쿠폰번호 형식을 확인해 주세요. (예: CU2600000)', 'format');
+  var t = couponTable_();
+  if (!t) {
+    /* 쿠폰 탭이 없을 때: 안내된 단일 쿠폰번호만 허용 */
+    if (cno === 'CU2600000') return ok_({ coupon: { no: cno, type: '주니어 스위트 업그레이드', until: '' } });
+    return fail_('등록되지 않은 쿠폰번호입니다.', 'not_found');
+  }
+  var list = couponObjects_(t);
+  var hit = null;
+  for (var i = 0; i < list.length; i++) if (String(list[i].no).toUpperCase() === cno) { hit = list[i]; break; }
+  if (!hit) return fail_('등록되지 않은 쿠폰번호입니다.', 'not_found');
+  if (hit.used) return fail_('이미 사용된 쿠폰입니다.', 'used');
+  if (hit.until && hit.until < today_()) return fail_('유효기간이 지난 쿠폰입니다. (' + hit.until + '까지)', 'expired');
+  if (p.kind === 'junior' && hit.type.indexOf('주니어') < 0) {
+    return fail_('선택하신 객실에는 ‘주니어 스위트 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
+  }
+  if (p.kind === 'upgrade' && hit.type.indexOf('주니어') >= 0) {
+    return fail_('선택하신 객실에는 ‘객실 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
+  }
+  return ok_({ coupon: { no: hit.no, type: hit.type, until: hit.until } });
+}
+
+/* ----------------------------- API: 예약 접수 ----------------------------- */
+function createBooking_(p) {
+  var name = str_(p.name), phone = str_(p.phone), email = str_(p.email);
+  if (!name) return fail_('예약자 이름을 입력해 주세요.', 'invalid_input');
+  if (digits_(phone).length < 9) return fail_('연락처를 정확히 입력해 주세요.', 'invalid_input');
+  if (!p.consent) return fail_('개인정보 수집·이용 및 예약 이용에 동의해 주세요.', 'consent');
+
+  var verified;
+  var voucherList = null;
+  if (p.type === 'voucher') {
+    var nos = p.vouchers;
+    if (typeof nos === 'string') nos = nos.split(',');
+    nos = (nos || []).map(function (v) { return str_(v); }).filter(Boolean).slice(0, 3);
+    var vr = verifyVouchers_({ voucherNos: nos });
+    if (!vr.ok) return vr;
+    verified = vr.data;
+    voucherList = vr.data.vouchers;
+  } else {
+    var mr = verifyMember_({ memberNo: p.credential, name: name, phone: phone });
+    if (!mr.ok) return mr;
+    verified = mr.data;
+  }
+
+  var check = validateBooking_(p, verified);
+  if (!check.ok) return check;
+
+  if (p.couponUsed) {
+    var cr = verifyCoupon_({ couponNo: p.couponNo, kind: check.junior ? 'junior' : 'upgrade' });
+    if (!cr.ok) return cr;
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = bookingSheet_();
+    var existing = {};
+    bookingRows_(sheet).rows.forEach(function (r) { existing[String(r.data.id).toUpperCase()] = 1; });
+    var newId = newReceipt_();
+    for (var t = 0; t < 10 && existing[String(newId).toUpperCase()]; t++) newId = newReceipt_();
+    var b = {
+      id: newId,
+      createdAt: nowIso_(),
+      type: p.type === 'voucher' ? 'voucher' : 'member',
+      credential: str_(p.credential || (voucherList && voucherList[0] && voucherList[0].no)),
+      vouchers: voucherList ? voucherList.map(function (v) { return v.no; }) : [],
+      voucherTypes: voucherList ? voucherList.map(function (v) { return v.type; }) : [],
+      name: name, phone: phone, email: email,
+      desiredDate: str_(p.desiredDate),
+      nights: check.nights,
+      checkout: addDays_(str_(p.desiredDate), check.nights),
+      guests: Number(p.guests) || 2,
+      roomId: p.roomId,
+      roomName: roomById_(p.roomId) ? roomById_(p.roomId).name : p.roomId,
+      couponUsed: !!p.couponUsed,
+      couponKind: p.couponUsed ? (check.junior ? 'junior' : 'upgrade') : null,
+      couponNo: p.couponUsed ? str_(p.couponNo).toUpperCase() : '',
+      viewCharge: (p.couponUsed && p.roomId === 'juniorSuiteOcean') ? 30000 : 0,
+      holidaySurcharge: check.surcharge || 0,
+      extraRooms: Number(p.extraRooms) || 0,
+      extraRoomType: p.extraRooms ? str_(p.extraRoomType) : '',
+      extraRoomName: p.extraRooms && roomById_(p.extraRoomType) ? roomById_(p.extraRoomType).name : '',
+      requests: str_(p.requests),
+      consent: true,
+      status: '접수대기',
+      memo: '',
+      policyLabel: check.policy ? check.policy.label : '',
+      updatedAt: ''
+    };
+    var row = BOOKING_HEADERS.map(function (h) { return bookingCell_(b, h); });
+    sheet.appendRow(row);
+
+    return ok_({ booking: publicBooking_(b) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function publicBooking_(b) {
+  return {
+    id: b.id, createdAt: b.createdAt, type: b.type, credential: b.credential, vouchers: b.vouchers,
+    voucherTypes: b.voucherTypes, email: b.email, name: b.name, phone: b.phone,
+    desiredDate: b.desiredDate, nights: b.nights, checkout: b.checkout, guests: b.guests,
+    roomId: b.roomId, roomName: b.roomName, couponUsed: b.couponUsed, couponKind: b.couponKind,
+    couponNo: b.couponNo, viewCharge: b.viewCharge, holidaySurcharge: b.holidaySurcharge,
+    policyLabel: b.policyLabel || '', extraRooms: b.extraRooms, extraRoomType: b.extraRoomType,
+    extraRoomName: b.extraRoomName, requests: b.requests, status: b.status, memo: b.memo
+  };
+}
+
+function newReceipt_() {
+  var d = new Date();
+  var ymd = Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyMMdd');
+  return 'HW-' + ymd + '-' + String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function addDays_(dateStr, n) {
+  var parts = String(dateStr).split('-');
+  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  d.setDate(d.getDate() + Number(n));
+  return Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+}
+
+function validateBooking_(p, verified) {
+  var allow = [], surcharge = 0;
+  if (p.type === 'voucher') {
+    if (!verified || !verified.vouchers || !verified.vouchers.length) return fail_('바우처 확인이 필요합니다.', 'invalid_voucher');
+    verified.vouchers.forEach(function (v) {
+      (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+    });
+  } else {
+    if (!verified) return fail_('회원 확인이 필요합니다.', 'not_found');
+    allow = ALL_ROOM_IDS.slice();
+  }
+
+  var rt = roomById_(p.roomId);
+  if (!rt) return fail_('객실 타입을 선택해 주세요.', 'room');
+  if (allow.indexOf(rt.id) < 0) return fail_('선택하신 조건에서는 이 객실을 신청할 수 없습니다.', 'room');
+
+  var date = str_(p.desiredDate);
+  if (!date) return fail_('투숙희망일을 선택해 주세요.', 'date');
+  if (date < today_()) return fail_('지난 날짜로는 예약할 수 없습니다.', 'date');
+
+  var policy = dayPolicy_(date);
+  var nights = Number(p.nights) || 0;
+  if (nights < 1) return fail_('희망 박수를 선택해 주세요.', 'nights');
+  if (nights > policy.maxNights) {
+    return fail_(policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', 'nights');
+  }
+
+  if (p.type === 'voucher') {
+    for (var i = 0; i < verified.vouchers.length; i++) {
+      var rule = voucherRule_(verified.vouchers[i].type, date);
+      if (!rule.ok) return fail_(verified.vouchers[i].no + ' — ' + rule.reason, 'voucher_date');
+      surcharge += rule.surchargePer;
+    }
+  }
+
+  var guests = Number(p.guests) || 2;
+  if (guests < 1 || guests > 4) return fail_('투숙 인원은 1~4인까지 선택할 수 있습니다.', 'guests');
+  if (guests < rt.min || guests > rt.max) return fail_(rt.name + '은(는) ' + rt.min + '~' + rt.max + '인 객실입니다.', 'guests');
+
+  var junior = rt.group === 'junior';
+  if (p.couponUsed) {
+    var cno = str_(p.couponNo).toUpperCase();
+    if (!/^CU[0-9]{7}$/.test(cno)) return fail_('쿠폰번호를 정확히 입력해 주세요. (예: CU2600000)', 'coupon');
+  }
+
+  if (p.extraRooms) {
+    var cnt = Number(p.extraRooms);
+    if (cnt < 1 || cnt > 4) return fail_('추가 객실 수는 1~4실까지 선택할 수 있습니다.', 'extra');
+    var ext = roomById_(p.extraRoomType);
+    if (!ext) return fail_('추가 객실 타입을 선택해 주세요.', 'extra');
+    if (allow.indexOf(ext.id) < 0) return fail_('추가 객실로 신청할 수 없는 타입입니다.', 'extra');
+  }
+
+  return { ok: true, nights: nights, junior: junior, allow: allow, policy: policy, surcharge: surcharge };
+}
+
+/* ----------------------------- API: 조회 / 관리자 ----------------------------- */
+function lookup_(p) {
+  var sheet = bookingSheet_();
+  var all = bookingRows_(sheet).rows;
+  var wantId = str_(p.bookingId).toUpperCase();
+  var phone = digits_(p.phone);
+  var name = normName_(p.name);
+  var hit = [];
+  all.forEach(function (r) {
+    var b = r.data;
+    if (wantId) {
+      if (String(b.id).toUpperCase() !== wantId) return;
+      if (phone && digits_(b.phone) !== phone) return;
+      hit.push(b);
+    } else if (name && normName_(b.name) === name && digits_(b.phone) === phone) {
+      hit.push(b);
+    }
+  });
+  if (!hit.length) return fail_('조회되는 예약 내역이 없습니다. 이름과 연락처를 확인해 주세요.', 'not_found');
+  hit.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  return ok_({ bookings: hit });
+}
+
+function adminList_(p) {
+  if (String(p.pin) !== String(CONFIG.ADMIN_PIN)) return fail_('관리자 비밀번호가 올바르지 않습니다.', 'pin');
+  var sheet = bookingSheet_();
+  var rows = bookingRows_(sheet).rows.map(function (r) { return r.data; });
+  rows.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+
+  var members = [];
+  try {
+    members = memberObjects_(memberTable_()).map(function (m) {
+      return { no: m.no, name: m.name, phone: m.phone, roomOwned: m.roomOwned, memo: m.memo, usage: m.usage, usageText: usageText_(m.usage) };
+    });
+  } catch (e) { if (CONFIG.DEBUG) console.error(e); }
+
+  var vouchers = [];
+  try {
+    vouchers = voucherObjects_(voucherTable_()).map(function (v) {
+      return { no: v.no, name: v.name, phone: v.phone, type: v.type, used: v.used, until: v.until };
+    });
+  } catch (e2) { if (CONFIG.DEBUG) console.error(e2); }
+
+  var coupons = [];
+  try {
+    var ct = couponTable_();
+    if (ct) coupons = couponObjects_(ct).map(function (c) {
+      return { no: c.no, name: c.name, type: c.type, used: c.used, until: c.until };
+    });
+  } catch (e3) { if (CONFIG.DEBUG) console.error(e3); }
+
+  return ok_({ bookings: rows, members: members, vouchers: vouchers, coupons: coupons });
+}
+
+function adminUpdate_(p) {
+  if (String(p.pin) !== String(CONFIG.ADMIN_PIN)) return fail_('관리자 비밀번호가 올바르지 않습니다.', 'pin');
+  var id = str_(p.id).toUpperCase();
+  if (!id) return fail_('예약 접수번호가 필요합니다.', 'invalid_input');
+  var status = str_(p.status);
+  var allowed = ['접수대기', '예약확정', '취소', '반려'];
+  if (status && allowed.indexOf(status) < 0) return fail_('변경할 수 없는 상태입니다.', 'invalid_status');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = bookingSheet_();
+    var parsed = bookingRows_(sheet);
+    var target = null;
+    for (var i = 0; i < parsed.rows.length; i++) {
+      if (String(parsed.rows[i].data.id).toUpperCase() === id) { target = parsed.rows[i]; break; }
+    }
+    if (!target) return fail_('해당 예약을 찾을 수 없습니다.', 'not_found');
+
+    var map = parsed.map;
+    function setCell(name, value) {
+      var idx = map[normKey_(name)];
+      if (idx === undefined) return;
+      sheet.getRange(target.rowIndex, idx + 1).setValue(value);
+    }
+    if (status) setCell('상태', status);
+    if (typeof p.memo === 'string') setCell('관리자메모', p.memo);
+    setCell('처리일시', fmtDateTime_(new Date()));
+
+    var booking = target.data;
+    booking.status = status || booking.status;
+    booking.memo = typeof p.memo === 'string' ? p.memo : booking.memo;
+    booking.updatedAt = fmtDateTime_(new Date());
+
+    if (booking.status === '예약확정') markUsed_(booking);
+    return ok_({ booking: booking });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 예약 확정 시 바우처/쿠폰 사용 처리 */
+function markUsed_(b) {
+  try {
+    if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
+      var vt = voucherTable_();
+      var f = voucherFields_(vt);
+      var list = voucherObjects_(vt);
+      for (var i = 0; i < b.vouchers.length; i++) {
+        var want = String(b.vouchers[i]).toUpperCase();
+        for (var j = 0; j < list.length; j++) {
+          if (String(list[j].no).toUpperCase() !== want) continue;
+          if (f.used >= 0) vt.sheet.getRange(list[j]._row, f.used + 1).setValue('Y');
+          if (f.usedAt >= 0) vt.sheet.getRange(list[j]._row, f.usedAt + 1).setValue(today_());
+          if (f.bookingId >= 0) vt.sheet.getRange(list[j]._row, f.bookingId + 1).setValue(b.id);
+        }
+      }
+    }
+    if (b.couponUsed && b.couponNo) {
+      var ct = couponTable_();
+      if (ct) {
+        var cf = couponFields_(ct);
+        var cl = couponObjects_(ct);
+        for (var k = 0; k < cl.length; k++) {
+          if (String(cl[k].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
+          if (cf.used >= 0) ct.sheet.getRange(cl[k]._row, cf.used + 1).setValue('Y');
+        }
+      }
+    }
+  } catch (e) {
+    if (CONFIG.DEBUG) console.error(e);
+  }
+}
+
+/* ----------------------------- 운영 도우미 ----------------------------- */
+/** 예약 탭과 쿠폰 탭을 준비합니다. 편집기에서 직접 실행하세요. */
+function setup() {
+  var sheet = bookingSheet_();
+  var log = ['예약 탭: ' + sheet.getName() + ' (' + sheet.getParent().getUrl() + ')'];
+
+  var vss = ssById_(CONFIG.VOUCHER_SHEET_ID);
+  var ct = vss.getSheetByName(CONFIG.COUPON_TAB);
+  if (!ct) {
+    ct = vss.insertSheet(CONFIG.COUPON_TAB);
+    ct.getRange(1, 1, 1, 5).setValues([['쿠폰번호', '성명', '종류', '사용여부', '유효기간']]);
+    ct.getRange(2, 1, 1, 5).setValues([['CU2600000', '', '주니어 스위트 업그레이드', 'N', '2027-06-30']]);
+    log.push('쿠폰 탭 생성: ' + CONFIG.COUPON_TAB);
+  } else {
+    log.push('쿠폰 탭 확인: ' + ct.getName());
+  }
+  log.push('회원 탭: ' + memberTable_().sheet.getName());
+  log.push('바우처 탭: ' + voucherTable_().sheet.getName());
+  Logger.log(log.join('\n'));
+  return log.join('\n');
+}
+
+/** 시트·헤더 인식 결과를 로그로 확인합니다. (배포 후 문제 진단용) */
+function diagnose() {
+  var out = [];
+  function dump(label, t, fields) {
+    out.push('■ ' + label + ' — 탭: ' + t.sheet.getName() + ' · 헤더행: ' + (t.headerRow + 1));
+    out.push('   헤더: ' + t.headers.map(function (h) { return str_(h); }).filter(Boolean).join(' | '));
+    out.push('   데이터 행 수: ' + t.rows.length);
+    if (fields) out.push('   인식된 컬럼: ' + JSON.stringify(fields));
+  }
+  try {
+    var mt = memberTable_();
+    dump('회원관리', mt, memberFields_(mt));
+    var m = memberObjects_(mt);
+    out.push('   회원 예시: ' + (m[0] ? JSON.stringify({ no: m[0].no, name: m[0].name, phone: m[0].phone, room: m[0].roomOwned }) : '없음'));
+  } catch (e) { out.push('■ 회원관리 오류: ' + e.message); }
+  try {
+    var vt = voucherTable_();
+    dump('바우처', vt, voucherFields_(vt));
+    var v = voucherObjects_(vt);
+    out.push('   바우처 예시: ' + (v[0] ? JSON.stringify({ no: v[0].no, type: v[0].type, used: v[0].used }) : '없음'));
+  } catch (e2) { out.push('■ 바우처 오류: ' + e2.message); }
+  try {
+    var ct = couponTable_();
+    if (ct) { dump('쿠폰', ct, couponFields_(ct)); } else { out.push('■ 쿠폰 탭 없음 → CU2600000 단일 쿠폰으로 동작'); }
+  } catch (e3) { out.push('■ 쿠폰 오류: ' + e3.message); }
+  try {
+    var bs = bookingSheet_();
+    var values = bs.getDataRange().getValues();
+    out.push('■ 예약 탭: ' + bs.getName() + ' · 행 수: ' + values.length);
+    out.push('   헤더: ' + (values[0] || []).join(' | '));
+  } catch (e4) { out.push('■ 예약 탭 오류: ' + e4.message); }
+  Logger.log(out.join('\n'));
+  return out.join('\n');
+}
+
+/** 브라우저에서 바로 확인할 수 있는 상태 점검 */
+function test() {
+  var res = [];
+  res.push('ping: ' + JSON.stringify(route_('ping', {})));
+  try {
+    var mt = memberTable_();
+    res.push('member tab: ' + mt.sheet.getName() + ' / rows ' + mt.rows.length);
+  } catch (e) { res.push('member error: ' + e.message); }
+  try {
+    var vt = voucherTable_();
+    res.push('voucher tab: ' + vt.sheet.getName() + ' / rows ' + vt.rows.length);
+  } catch (e2) { res.push('voucher error: ' + e2.message); }
+  Logger.log(res.join('\n'));
+  return res.join('\n');
+}

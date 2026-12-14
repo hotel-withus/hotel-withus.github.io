@@ -1,382 +1,2325 @@
-<html lang="ko">
+<!DOCTYPE html>
+<html lang="ko" data-wide>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>호텔위더스 정동진 | 회원전용 예약센터</title>
-  <style>
-    :root {
-      --header-bg: #0d0e11;        /* 로고 원형과 매칭되는 고급스러운 딥 블랙 */
-      --gold: #c5a880;             /* 호텔위더스 골드 포인트 컬러 */
-      --gold-hover: #dfc299;
-      --light-bg: #f8f9fa;
-      --text-dark: #1b1e23;
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", Roboto, sans-serif;
-    }
-    body {
-      background-color: var(--light-bg);
-      color: #333333;
-      scroll-behavior: smooth;
-      line-height: 1.6;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e11">
+<title>호텔위더스 정동진 예약센터</title>
+<meta name="description" content="호텔위더스 정동진 회원전용 예약센터 — 멤버십 회원·숙박 바우처 예약 신청과 예약 현황 조회를 한 곳에서.">
+<style>
+/* =========================================================
+   호텔위더스 정동진 — 회원전용 예약센터 (index-v2)
+   골드 / 딥블랙 톤. 외부 리소스 없이 동작하도록 모든 스타일·스크립트 내장.
+   ========================================================= */
+:root{
+  --ink:#14161a;
+  --ink-2:#4c525a;
+  --ink-3:#878d96;
+  --paper:#f6f3ec;
+  --surface:#fffdf9;
+  --surface-2:#efeae0;
+  --line:#e3dccf;
+  --line-2:#cec4b1;
+  --gold:#b2925f;
+  --gold-2:#d8bd93;
+  --gold-3:#8a6d43;
+  --gold-bg:#f7efe1;
+  --black:#0d0e11;
+  --black-2:#16181d;
+  --ok:#2c6a4d;
+  --ok-bg:#e6f1e9;
+  --warn:#8a5b12;
+  --warn-bg:#fbf0d9;
+  --bad:#a13a30;
+  --bad-bg:#fbe8e4;
+  --info:#2f5773;
+  --info-bg:#e6eef4;
+  --shadow-s:0 1px 2px rgba(20,22,26,.05);
+  --shadow-m:0 2px 6px rgba(20,22,26,.06), 0 18px 40px -32px rgba(20,22,26,.55);
+  --shadow-l:0 30px 70px -50px rgba(20,22,26,.75);
+  --r-s:10px;
+  --r-m:16px;
+  --r-l:22px;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",Roboto,sans-serif;
+  --font-serif:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",Roboto,sans-serif;
+  --font-num:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",Roboto,sans-serif;
+  --max:1120px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#efebe3;
+    --ink-2:#b3b7bd;
+    --ink-3:#8b9099;
+    --paper:#0e1013;
+    --surface:#161a1f;
+    --surface-2:#1d2228;
+    --line:#2a3038;
+    --line-2:#3a424c;
+    --gold:#c9a978;
+    --gold-2:#e2caa2;
+    --gold-3:#a8854f;
+    --gold-bg:#241f18;
+    --ok:#7cc2a2;
+    --ok-bg:#16281f;
+    --warn:#e0b46a;
+    --warn-bg:#291f10;
+    --bad:#e49184;
+    --bad-bg:#2b1b18;
+    --info:#8fb6d1;
+    --info-bg:#16232c;
+    --shadow-s:0 1px 2px rgba(0,0,0,.4);
+    --shadow-m:0 2px 8px rgba(0,0,0,.35), 0 20px 44px -34px rgba(0,0,0,.9);
+    --shadow-l:0 34px 80px -55px rgba(0,0,0,1);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
 
-    /* 1. 상단 고정 헤더 (높이 확장 및 로고 색상 조화) */
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      background-color: var(--header-bg);
-      padding: 16px 45px;          /* 상하좌우 여백을 넓혀 시원한 상단바 비율 구현 */
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid rgba(197, 168, 128, 0.25); /* 은은한 골드 라인 */
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
-    }
-    .logo a {
-      display: flex;
-      align-items: center;
-      text-decoration: none;
-    }
-    .logo img {
-      height: 68px;                /* 로고 크기를 확대하여 선명하고 웅장하게 표시 */
-      width: auto;
-      display: block;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
-    }
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-    nav a {
-      color: #ececec;
-      text-decoration: none;
-      font-size: 1.02rem;
-      font-weight: 500;
-      letter-spacing: 0.5px;
-      transition: color 0.2s, transform 0.2s;
-    }
-    nav a:hover {
-      color: var(--gold);
-      transform: translateY(-1px);
-    }
-    .btn-reserve {
-      background: linear-gradient(135deg, #c5a880, #a9885e);
-      color: #ffffff !important;
-      padding: 10px 22px;
-      border-radius: 4px;
-      font-weight: 600;
-      box-shadow: 0 3px 10px rgba(197, 168, 128, 0.3);
-      transition: opacity 0.2s, transform 0.2s;
-    }
-    .btn-reserve:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
+/* ---------- 상단 헤더 ---------- */
+.site-head{
+  position:sticky;top:0;z-index:60;
+  background:rgba(13,14,17,.9);
+  -webkit-backdrop-filter:saturate(140%) blur(14px);
+  backdrop-filter:saturate(140%) blur(14px);
+  border-bottom:1px solid rgba(197,168,128,.22);
+}
+.site-head .wrap{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding-top:10px;padding-bottom:10px;
+}
+.brand{display:flex;align-items:center;text-decoration:none;flex:0 0 auto}
+.brand img{height:46px;width:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.site-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.site-nav a,.site-nav button{
+  color:#e9e6df;text-decoration:none;font-size:.9rem;letter-spacing:.02em;
+  padding:8px 12px;border-radius:999px;transition:color .18s,background .18s;
+  white-space:nowrap;
+}
+.site-nav a:hover,.site-nav button:hover{color:var(--gold-2);background:rgba(255,255,255,.06)}
+.site-nav .nav-cta{
+  background:linear-gradient(135deg,var(--gold-2),var(--gold));
+  color:#1a1410;font-weight:700;letter-spacing:.02em;
+  padding:9px 18px;box-shadow:0 6px 18px -10px rgba(216,189,147,.9);
+}
+.site-nav .nav-cta:hover{color:#1a1410;filter:brightness(1.05)}
 
-    /* 2. 메인 비주얼 유튜브 배경 영상 */
-    .hero {
-      position: relative;
-      height: 65vh;
-      min-height: 420px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: #ffffff;
-      background-color: #000;
-    }
-    .video-background {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .video-background iframe {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 100vw;
-      height: 56.25vw; /* 16:9 비율 유지 */
-      min-height: 100vh;
-      min-width: 177.77vh; /* 16:9 비율 유지 */
-      transform: translate(-50%, -50%);
-    }
-    .hero-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.45);
-      z-index: 1;
-    }
-    .hero-text {
-      position: relative;
-      z-index: 2;
-      padding: 0 20px;
-    }
-    .hero-text h1 {
-      font-size: 2.3rem;
-      margin-bottom: 12px;
-      letter-spacing: -0.5px;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.6);
-    }
-    .hero-text p {
-      font-size: 1.15rem;
-      opacity: 0.95;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
-    }
+/* ---------- 히어로 ---------- */
+.hero{position:relative;min-height:clamp(480px,76vh,720px);overflow:hidden;background:#08090b;color:#fff;display:flex;align-items:flex-end}
+.hero-media{position:absolute;inset:0;background:#08090b url("hero_view.jpg") center/cover no-repeat;overflow:hidden}
+.hero-media iframe{position:absolute;top:50%;left:50%;width:100vw;height:56.25vw;min-height:100%;min-width:177.7vh;transform:translate(-50%,-50%);border:0;pointer-events:none}
+.hero-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,11,.62) 0%,rgba(8,9,11,.32) 34%,rgba(8,9,11,.55) 68%,rgba(8,9,11,.92) 100%)}
+.hero-inner{position:relative;z-index:2;width:100%;padding:clamp(54px,10vh,96px) 0 clamp(40px,6vh,64px)}
+.hero .wrap{max-width:var(--max)}
+.eyebrow{font-family:var(--font-num);font-size:.74rem;letter-spacing:.34em;text-transform:uppercase;color:var(--gold-2);font-weight:600}
+.hero h1{
+  font-family:var(--font-serif);font-weight:600;
+  font-size:clamp(1.9rem,4.6vw,3.35rem);line-height:1.28;letter-spacing:-.015em;
+  margin:18px 0 14px;text-shadow:0 2px 22px rgba(0,0,0,.5);
+}
+.hero-sub{color:rgba(255,255,255,.82);font-size:clamp(.95rem,1.5vw,1.08rem);max-width:36ch}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.hero-rule{width:64px;height:1px;background:linear-gradient(90deg,var(--gold-2),transparent);margin-top:26px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 24px;border-radius:999px;font-weight:600;font-size:.94rem;letter-spacing:.01em;
+  transition:transform .16s,box-shadow .16s,background .16s,border-color .16s,color .16s;
+  text-decoration:none;border:1px solid transparent;line-height:1.2;
+}
+.btn:active{transform:translateY(1px)}
+.btn-gold{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#1a1410;box-shadow:0 14px 30px -18px rgba(178,146,95,.95)}
+.btn-gold:hover{filter:brightness(1.05)}
+.btn-ghost{border-color:rgba(255,255,255,.34);color:#fff}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.btn-line{border-color:var(--line-2);color:var(--ink);background:var(--surface)}
+.btn-line:hover{border-color:var(--gold);color:var(--gold-3)}
+.btn-dark{background:var(--black);color:#f4f1ea}
+.btn-dark:hover{background:#20242b}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.btn-sm{padding:9px 16px;font-size:.85rem}
 
-    /* 3. 공통 컨테이너 레이아웃 */
-    .container {
-      max-width: 1050px;
-      margin: 0 auto;
-      padding: 70px 20px;
-    }
-    .section-title {
-      text-align: center;
-      font-size: 1.8rem;
-      margin-bottom: 10px;
-      color: var(--primary);
-    }
-    .section-subtitle {
-      text-align: center;
-      color: #666;
-      margin-bottom: 40px;
-      font-size: 1rem;
-    }
+/* ---------- 공통 섹션 ---------- */
+.sec{padding:clamp(56px,8vw,88px) 0}
+.sec-alt{background:linear-gradient(180deg,var(--surface-2),var(--paper))}
+@media (prefers-color-scheme: dark){.sec-alt{background:linear-gradient(180deg,#12161a,var(--paper))}}
+.sec-head{max-width:680px;margin:0 0 clamp(28px,4vw,44px)}
+.sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
+.sec-head h2{
+  font-family:var(--font-serif);font-weight:600;
+  font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.01em;line-height:1.35;margin:12px 0 10px;
+}
+.sec-head p{color:var(--ink-2);font-size:.98rem}
+.sec-head.center p{margin:0 auto}
 
-    /* 4. 객실 안내 그리드 */
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 25px;
-    }
-    .room-card {
-      background: #ffffff;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
-    }
-    .room-card img {
-      width: 100%;
-      height: 220px;
-      object-fit: cover;
-      display: block;
-    }
-    .room-info {
-      padding: 22px;
-    }
-    .room-info h3 {
-      margin-bottom: 8px;
-      font-size: 1.25rem;
-      color: var(--primary);
-    }
-    .room-info p {
-      font-size: 0.92rem;
-      color: #666;
-    }
+/* ---------- 객실 ---------- */
+.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.room-card{
+  position:relative;border-radius:var(--r-m);overflow:hidden;background:var(--surface);
+  box-shadow:var(--shadow-s);border:1px solid var(--line);
+  aspect-ratio:3/4;min-height:200px;display:flex;align-items:flex-end;
+}
+.room-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.room-card:hover img{transform:scale(1.045)}
+.room-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,11,0) 34%,rgba(8,9,11,.72) 78%,rgba(8,9,11,.92))}
+.room-card .room-meta{position:relative;z-index:2;padding:16px;color:#fff}
+.room-card h3{font-family:var(--font-serif);font-size:1.02rem;font-weight:600;letter-spacing:-.01em}
+.room-card p{font-size:.82rem;color:rgba(255,255,255,.78);margin-top:5px}
+.room-card .room-no{position:absolute;top:16px;left:20px;z-index:2;font-family:var(--font-num);font-size:.72rem;letter-spacing:.24em;color:rgba(255,255,255,.82)}
 
-    /* 5. 멤버쉽 가입 혜택 */
-    .benefits-wrapper {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 40px 30px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
-    }
-    .benefit-item {
-      display: flex;
-      align-items: flex-start;
-      margin-bottom: 22px;
-    }
-    .benefit-item:last-child {
-      margin-bottom: 0;
-    }
-    .benefit-icon {
-      font-size: 1.4rem;
-      margin-right: 15px;
-      color: var(--gold);
-      line-height: 1;
-    }
-    .benefit-text strong {
-      font-size: 1.05rem;
-      color: var(--primary);
-    }
-    .benefit-text p {
-      color: #666;
-      font-size: 0.9rem;
-      margin-top: 4px;
-    }
+/* ---------- 멤버십 ---------- */
+.benefit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.benefit{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);
+  padding:26px 24px;box-shadow:var(--shadow-s);position:relative;overflow:hidden;
+}
+.benefit::before{content:"";position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.benefit .num{font-family:var(--font-num);font-size:.86rem;letter-spacing:.2em;color:var(--gold)}
+.benefit h3{font-family:var(--font-serif);font-size:1.06rem;font-weight:600;margin:12px 0 8px;line-height:1.45}
+.benefit p{font-size:.88rem;color:var(--ink-2)}
 
-    /* 6. 탈리 예약창 섹션 */
-    .booking-section {
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      overflow: hidden;
-      padding: 20px 0;
-    }
-    .booking-section iframe {
-      width: 100%;
-      height: 900px;
-      border: 0;
-      display: block;
-    }
+/* ---------- 예약 센터 ---------- */
+.booking-sec{padding-top:clamp(48px,7vw,72px)}
+.tabs{
+  display:flex;gap:4px;padding:5px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:999px;max-width:560px;margin:0 auto 26px;position:relative;
+}
+.tab{
+  flex:1 1 0;min-width:0;padding:11px 8px;border-radius:999px;font-size:.88rem;font-weight:600;
+  color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:background .2s,color .2s,box-shadow .2s;white-space:nowrap;
+}
+.tab svg{width:15px;height:15px;flex:0 0 auto;opacity:.75}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-s),0 0 0 1px var(--line)}
+.tab[aria-selected="true"] svg{opacity:1;color:var(--gold-3)}
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);
+  box-shadow:var(--shadow-m);padding:clamp(20px,3.4vw,38px);max-width:960px;margin:0 auto;
+}
+.panel[hidden]{display:none}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.panel-head h3{font-family:var(--font-serif);font-size:1.28rem;font-weight:600;line-height:1.4}
+.panel-head p{font-size:.86rem;color:var(--ink-3);margin-top:4px}
+.demo-pill{
+  font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--warn);background:var(--warn-bg);
+  border:1px solid rgba(138,91,18,.18);padding:4px 10px;border-radius:999px;white-space:nowrap;
+}
 
-    /* 7. 하단 푸터 */
-    footer {
-      background: var(--primary);
-      color: #888;
-      text-align: center;
-      padding: 35px 20px;
-      font-size: 0.85rem;
-      border-top: 1px solid rgba(255,255,255,0.05);
-    }
+/* 단계 표시 */
+.steps{display:flex;list-style:none;gap:6px;margin:0 0 26px;padding:0}
+.steps li{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;
+  padding:10px 10px;border-radius:10px;color:var(--ink-3);font-size:.8rem;font-weight:600;
+  border:1px solid transparent;background:var(--surface-2);
+}
+.steps li .s-no{font-family:var(--font-num);font-size:.82rem;letter-spacing:.08em;opacity:.8}
+.steps li.is-on{background:var(--gold-bg);color:var(--gold-3);border-color:rgba(178,146,95,.35)}
+.steps li.is-done{color:var(--ok);background:var(--ok-bg);border-color:rgba(44,106,77,.22)}
+.steps li .s-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-    /* 모바일 반응형 처리 */
-    @media (max-width: 768px) {
-      header {
-        flex-direction: column;
-        gap: 12px;
-        padding: 15px;
-      }
-      nav a {
-        margin: 0 10px;
-        font-size: 0.88rem;
-      }
-      .hero-text h1 {
-        font-size: 1.75rem;
-      }
-      .booking-section iframe {
-        height: 1000px;
-      }
-    }
-  </style>
+/* 입력 요소 */
+.field{margin-bottom:16px}
+.field > label,.field-label{display:block;font-size:.83rem;font-weight:700;letter-spacing:.01em;margin-bottom:7px;color:var(--ink)}
+.field .hint{font-size:.76rem;color:var(--ink-3);font-weight:400;margin-left:6px}
+.input,.select,.textarea{
+  width:100%;padding:13px 14px;border:1px solid var(--line-2);border-radius:var(--r-s);
+  background:var(--surface);color:var(--ink);font-size:.95rem;font-family:inherit;
+  transition:border-color .16s,box-shadow .16s;
+  -webkit-appearance:none;appearance:none;
+}
+.select{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='none' stroke='%23878d96' stroke-width='1.6' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.textarea{min-height:92px;resize:vertical;line-height:1.6}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(178,146,95,.16)}
+.input::placeholder,.textarea::placeholder{color:var(--ink-3);opacity:.75}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media (max-width:560px){.row,.row-3{grid-template-columns:1fr}}
+.err{display:none;margin-top:8px;font-size:.82rem;color:var(--bad);font-weight:600}
+.err.show{display:block}
+.err-block{
+  display:none;margin-bottom:16px;padding:12px 14px;border-radius:var(--r-s);
+  background:var(--bad-bg);color:var(--bad);font-size:.86rem;font-weight:600;
+  border:1px solid rgba(161,58,48,.18);
+}
+.err-block.show{display:block}
+.notice{
+  padding:13px 15px;border-radius:var(--r-s);background:var(--gold-bg);
+  border:1px solid rgba(178,146,95,.35);font-size:.83rem;color:var(--ink-2);margin:10px 0 0;line-height:1.6;
+}
+.notice b{color:var(--gold-3)}
+.notice.info{background:var(--info-bg);border-color:rgba(47,87,115,.2)}
+.notice.info b{color:var(--info)}
+
+/* 예약 유형 선택 카드 */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:600px){.type-grid{grid-template-columns:1fr}}
+.type-card{
+  text-align:left;border:1px solid var(--line-2);border-radius:var(--r-m);padding:22px;
+  background:var(--surface);transition:border-color .18s,box-shadow .18s,transform .18s;position:relative;
+}
+.type-card:hover{border-color:var(--gold);box-shadow:var(--shadow-m);transform:translateY(-2px)}
+.type-card .t-ico{width:38px;height:38px;border-radius:10px;background:var(--gold-bg);color:var(--gold-3);display:grid;place-items:center;margin-bottom:14px}
+.type-card .t-ico svg{width:19px;height:19px}
+.type-card h4{font-family:var(--font-serif);font-size:1.08rem;font-weight:600;margin-bottom:6px}
+.type-card p{font-size:.84rem;color:var(--ink-2);line-height:1.55}
+.type-card .t-go{position:absolute;top:20px;right:20px;color:var(--ink-3);font-size:1.1rem}
+
+/* 바우처 입력 줄 */
+.voucher-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.voucher-row .v-tag{
+  flex:0 0 auto;font-size:.72rem;font-weight:700;color:var(--gold-3);background:var(--gold-bg);
+  border:1px solid rgba(178,146,95,.3);border-radius:999px;padding:4px 10px;min-width:56px;text-align:center;
+}
+.voucher-row .input{flex:1 1 auto}
+.voucher-row .v-del{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);
+  color:var(--ink-3);display:grid;place-items:center;font-size:1rem;line-height:1;
+}
+.voucher-row .v-del:hover{border-color:var(--bad);color:var(--bad)}
+
+/* 검증 완료 배너 */
+.verified{
+  display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:var(--r-m);
+  background:linear-gradient(120deg,var(--gold-bg),var(--surface));
+  border:1px solid rgba(178,146,95,.35);margin-bottom:22px;
+}
+.verified .v-ico{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1a1410;display:grid;place-items:center;flex:0 0 auto;font-weight:800;font-size:1rem}
+.verified h4{font-size:.98rem;font-weight:700;margin-bottom:2px}
+.verified p{font-size:.83rem;color:var(--ink-2)}
+.verified .v-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;
+  padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink-2);
+}
+.chip.gold{background:var(--gold-bg);border-color:rgba(178,146,95,.4);color:var(--gold-3)}
+.chip.ok{background:var(--ok-bg);border-color:rgba(44,106,77,.25);color:var(--ok)}
+.chip.info{background:var(--info-bg);border-color:rgba(47,87,115,.22);color:var(--info)}
+.chip.warn{background:var(--warn-bg);border-color:rgba(138,91,18,.22);color:var(--warn)}
+.chip.bad{background:var(--bad-bg);border-color:rgba(161,58,48,.22);color:var(--bad)}
+
+/* 객실 옵션 */
+.room-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}
+.room-opt{
+  text-align:left;border:1px solid var(--line-2);border-radius:var(--r-m);overflow:hidden;background:var(--surface);
+  transition:border-color .18s,box-shadow .18s;position:relative;display:block;width:100%;
+}
+.room-opt:hover{border-color:var(--gold)}
+.room-opt img{width:100%;height:108px;object-fit:cover}
+.room-opt .ro-body{padding:11px 13px 13px}
+.room-opt h5{font-size:.9rem;font-weight:700;line-height:1.35}
+.room-opt p{font-size:.75rem;color:var(--ink-3);margin-top:3px}
+.room-opt .ro-tick{
+  position:absolute;top:9px;right:9px;width:22px;height:22px;border-radius:50%;
+  background:rgba(255,255,255,.9);border:1px solid var(--line-2);display:grid;place-items:center;color:transparent;font-size:.72rem;
+}
+.room-opt[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 2px rgba(178,146,95,.28),var(--shadow-m)}
+.room-opt[aria-pressed="true"] .ro-tick{background:var(--gold);border-color:var(--gold);color:#1a1410}
+.empty-hint{padding:18px;border:1px dashed var(--line-2);border-radius:var(--r-m);color:var(--ink-3);font-size:.86rem;text-align:center}
+
+/* 라디오 / 체크 */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.check{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border:1px solid var(--line);
+  border-radius:var(--r-s);font-size:.86rem;background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s;
+  line-height:1.5;
+}
+.check:hover{border-color:var(--gold)}
+.check input{width:17px;height:17px;margin-top:2px;accent-color:var(--gold);flex:0 0 auto}
+.check.req{border-color:rgba(161,58,48,.35);background:var(--bad-bg)}
+.check small{display:block;font-size:.75rem;color:var(--ink-3);font-weight:400}
+.check.on{border-color:var(--gold);background:var(--gold-bg)}
+.radio-row{display:flex;gap:8px;flex-wrap:wrap}
+.radio-pill{position:relative}
+.radio-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.radio-pill span{
+  display:inline-block;padding:9px 18px;border-radius:999px;border:1px solid var(--line-2);
+  font-size:.85rem;font-weight:600;color:var(--ink-2);cursor:pointer;transition:all .15s;
+}
+.radio-pill input:checked + span{background:var(--gold-bg);border-color:var(--gold);color:var(--gold-3)}
+.radio-pill input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px}
+
+/* 요약 / 결과 */
+.summary{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m);
+  padding:16px 18px;margin:18px 0;font-size:.86rem;
+}
+.summary dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+.summary dt{color:var(--ink-3);font-weight:600}
+.summary dd{color:var(--ink);font-weight:600;text-align:right;line-height:1.5}
+.result{text-align:center;padding:14px 0 4px}
+.result .r-ico{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center}
+.result .r-ico svg{width:30px;height:30px}
+.result h3{font-family:var(--font-serif);font-size:1.35rem;font-weight:600;margin-bottom:8px}
+.result p{color:var(--ink-2);font-size:.9rem}
+.receipt{
+  display:inline-block;margin:18px 0 6px;padding:14px 26px;border:1px dashed var(--line-2);border-radius:var(--r-s);
+  background:var(--surface-2);
+}
+.receipt .r-lab{display:block;font-size:.7rem;letter-spacing:.2em;color:var(--ink-3);font-weight:700;margin-bottom:4px}
+.receipt .r-no{font-family:var(--font-num);font-size:1.55rem;letter-spacing:.06em;color:var(--ink);font-weight:600}
+.result .r-note{font-size:.8rem;color:var(--ink-3);margin-top:6px}
+.result-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+
+/* 조회 */
+.seg{display:inline-flex;padding:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;margin-bottom:18px;gap:2px}
+.seg button{padding:8px 16px;border-radius:999px;font-size:.83rem;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-s)}
+.lookup-list{display:grid;gap:12px;margin-top:22px}
+.lk{
+  border:1px solid var(--line);border-radius:var(--r-m);padding:16px 18px;background:var(--surface);
+}
+.lk-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.lk-id{font-family:var(--font-num);font-size:1rem;letter-spacing:.04em;font-weight:600}
+.lk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;font-size:.84rem;color:var(--ink-2)}
+.lk-grid b{color:var(--ink);font-weight:600}
+.lk-note{margin-top:11px;padding:10px 12px;border-radius:8px;background:var(--surface-2);font-size:.82rem;color:var(--ink-2)}
+.timeline{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+.timeline .tl{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--ink-3);font-weight:600}
+.timeline .dot{width:7px;height:7px;border-radius:50%;background:var(--line-2)}
+.timeline .tl.done{color:var(--ok)}
+.timeline .tl.done .dot{background:var(--ok)}
+.timeline .tl.now{color:var(--gold-3)}
+.timeline .tl.now .dot{background:var(--gold);box-shadow:0 0 0 3px rgba(178,146,95,.2)}
+.timeline .bar{width:22px;height:1px;background:var(--line-2)}
+
+/* 상태 배지 */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.wait{background:var(--info-bg);color:var(--info);border-color:rgba(47,87,115,.2)}
+.badge.confirm{background:var(--ok-bg);color:var(--ok);border-color:rgba(44,106,77,.2)}
+.badge.reject{background:var(--bad-bg);color:var(--bad);border-color:rgba(161,58,48,.2)}
+.badge.cancel{background:var(--surface-2);color:var(--ink-3);border-color:var(--line-2)}
+
+/* 관리자 */
+.admin-gate{max-width:380px;margin:6px auto;text-align:center}
+.admin-gate .g-ico{width:52px;height:52px;margin:0 auto 14px;border-radius:14px;background:var(--surface-2);display:grid;place-items:center;color:var(--gold-3)}
+.admin-gate h4{font-family:var(--font-serif);font-size:1.15rem;font-weight:600;margin-bottom:6px}
+.admin-gate p{font-size:.84rem;color:var(--ink-3);margin-bottom:18px}
+.pin-input{text-align:center;letter-spacing:.5em;font-family:var(--font-num);font-size:1.2rem;padding-left:calc(14px + .5em)}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.admin-head .a-title{font-size:.95rem;font-weight:700}
+.admin-head .a-title span{font-weight:400;color:var(--ink-3);font-size:.82rem;margin-left:6px}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:16px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-s);padding:11px 12px}
+.stat b{display:block;font-family:var(--font-num);font-size:1.25rem;line-height:1.2;font-weight:600}
+.stat span{font-size:.72rem;color:var(--ink-3);font-weight:600}
+.stat.alert b{color:var(--info)}
+.stat.ok b{color:var(--ok)}
+.filter-row{display:grid;grid-template-columns:1fr 130px 120px;gap:8px;margin-bottom:14px}
+@media (max-width:640px){.filter-row{grid-template-columns:1fr 1fr}.filter-row .f-q{grid-column:1/-1}}
+.adm-list{display:grid;gap:10px}
+.adm{
+  border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);overflow:hidden;
+}
+.adm-top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 16px;cursor:pointer;flex-wrap:wrap}
+.adm-top:hover{background:var(--surface-2)}
+.adm-id{font-family:var(--font-num);font-size:.94rem;letter-spacing:.03em;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.adm-who{font-size:.8rem;color:var(--ink-2);margin-top:2px}
+.adm-sum{font-size:.78rem;color:var(--ink-3);text-align:right}
+.adm-body{padding:0 16px 16px;border-top:1px solid var(--line);background:var(--surface)}
+.adm-body[hidden]{display:none}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 16px;padding:14px 0;font-size:.83rem}
+.adm-grid dt{color:var(--ink-3);font-size:.74rem;font-weight:700;margin-bottom:2px}
+.adm-grid dd{color:var(--ink);font-weight:600;line-height:1.5}
+.adm-edit{display:grid;grid-template-columns:160px 1fr auto;gap:8px;align-items:end;padding-top:12px;border-top:1px dashed var(--line)}
+@media (max-width:640px){.adm-edit{grid-template-columns:1fr;align-items:stretch}}
+.adm-edit .field{margin:0}
+.mem-table{width:100%;border-collapse:collapse;font-size:.83rem}
+.mem-table th,.mem-table td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.mem-table th{font-size:.72rem;letter-spacing:.04em;color:var(--ink-3);font-weight:700;background:var(--surface-2)}
+.mem-table tbody tr:hover{background:var(--surface-2)}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--r-m)}
+.table-scroll table{min-width:540px}
+.id-chip{font-family:var(--font-num);letter-spacing:.03em}
+.admin-subtabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.admin-subtabs button{padding:8px 14px;border-radius:999px;font-size:.82rem;font-weight:600;color:var(--ink-2);border:1px solid var(--line);background:var(--surface)}
+.admin-subtabs button[aria-pressed="true"]{background:var(--black);color:#f4f1ea;border-color:var(--black)}
+@media (prefers-color-scheme: dark){.admin-subtabs button[aria-pressed="true"]{background:var(--gold);color:#1a1410;border-color:var(--gold)}}
+
+/* 토스트 */
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+  background:var(--black);color:#f4f1ea;padding:12px 20px;border-radius:999px;font-size:.86rem;font-weight:600;
+  box-shadow:0 18px 40px -20px rgba(0,0,0,.8);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:200;
+  max-width:calc(100vw - 40px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:var(--bad)}
+
+/* 푸터 */
+footer{background:var(--black);color:#9a978f;padding:44px 0 calc(44px + env(safe-area-inset-bottom));font-size:.82rem}
+footer .f-top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.08)}
+footer .f-brand{font-family:var(--font-serif);color:#e9e5dc;font-size:1.02rem;letter-spacing:.02em}
+footer .f-brand small{display:block;font-family:var(--font-num);font-size:.66rem;letter-spacing:.28em;color:var(--gold);margin-top:4px}
+footer .f-info{line-height:1.9}
+footer .f-info b{color:#cfcbc2;font-weight:600}
+footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.74rem;color:#75726b}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+@media (max-width:720px){
+  .site-nav a:not(.nav-cta),.site-nav button:not(.nav-cta){display:none}
+  .brand img{height:38px}
+  .hero{min-height:78vh}
+  .steps li{padding:8px;gap:6px;font-size:.72rem}
+  .steps li .s-no{font-size:.74rem}
+  .panel{padding:20px 16px}
+  .adm-top{padding:12px 13px}
+  .adm-body{padding:0 13px 14px}
+  .adm-sum{text-align:left}
+  .mem-table th,.mem-table td{padding:8px}
+}
+</style>
 </head>
 <body>
 
-  <!-- 상단 헤더 & 로고 -->
-  <header>
-    <div class="logo">
-      <a href="#"><img src="logo.png" alt="호텔위더스 정동진"></a>
-    </div>
-    <nav>
-      <a href="#rooms">객실안내</a>
-      <a href="#benefits">멤버쉽혜택</a>
-      <a href="#booking" class="btn-reserve">예약신청</a>
+<!-- ===================== 헤더 ===================== -->
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="호텔위더스 정동진">
+      <img src="logo.png" alt="호텔위더스 정동진">
+    </a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <a href="#rooms">객실</a>
+      <a href="#benefits">멤버십</a>
+      <a href="#booking" class="nav-cta" data-go-tab="book">예약 신청</a>
     </nav>
-  </header>
+  </div>
+</header>
 
-  <!-- 메인 유튜브 배경 영상 히어로 -->
+<main id="top">
+
+  <!-- ===================== 히어로 ===================== -->
   <section class="hero">
-    <div class="video-background">
-      <iframe 
-        src="https://www.youtube.com/embed/txuk-AxBxkU?autoplay=1&mute=1&loop=1&playlist=txuk-AxBxkU&controls=0&showinfo=0&rel=0&modestbranding=1" 
-        title="호텔위더스 홍보영상" 
-        frameborder="0" 
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-        allowfullscreen>
-      </iframe>
+    <div class="hero-media" aria-hidden="true">
+      <!-- 유튜브 배경 영상은 네트워크가 닿을 때만 삽입됩니다(미리보기·오프라인에서는 아래 사진이 배경). -->
     </div>
-    <div class="hero-overlay"></div>
-    <div class="hero-text">
-      <h1>호텔위더스 정동진</h1>
-      <p>동해의 푸른 파도와 일출을 품은 프라이빗 안식처</p>
-    </div>
-  </section>
-
-  <!-- 1. 객실 둘러보기 -->
-  <section id="rooms" class="container">
-    <h2 class="section-title">객실 둘러보기</h2>
-    <p class="section-subtitle">정동진의 바다 전망을 감상하실 수 있습니다.</p>
-    <div class="grid-3">
-      <div class="room-card">
-        <img src="room1.jpg" alt="디럭스 더블/트윈">
-        <div class="room-info">
-          <h3>디럭스 더블/트윈</h3>
-          <p>아늑하고 품격 있는 기본 객실</p>
+    <div class="hero-veil"></div>
+    <div class="hero-inner">
+      <div class="wrap">
+        <p class="eyebrow">Hotel Withus · Jeongdongjin</p>
+        <h1>동해의 푸른 파도와 일출을 품은<br>프라이빗 안식처</h1>
+        <p class="hero-sub">호텔위더스 정동진 회원전용 예약센터 — 멤버십 회원과 숙박 바우처 예약을 한 곳에서 신청하고 확인하세요.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="#booking" data-go-tab="book">예약 신청</a>
+          <a class="btn btn-ghost" href="#booking" data-go-tab="lookup">예약 현황 조회</a>
         </div>
-         </div>
-      <div class="room-card">
-        <img src="room4.jpg" alt="디럭스 펫룸">
-        <div class="room-info">
-          <h3>디럭스 펫룸</h3>
-          <p>애견동반 가능 객실</p>
-        </div>
-      </div>
-      <div class="room-card">
-        <img src="room2.jpg" alt="주니어 스위트">
-        <div class="room-info">
-          <h3>주니어 스위트</h3>
-          <p>원 베드룸 스위트 객실</p>
-        </div>
-      </div>
-      <div class="room-card">
-        <img src="room3.jpg" alt="주니어 스위트 오션">
-        <div class="room-info">
-          <h3>주니어 스위트 오션</h3>
-          <p>확트인 썬크루즈 오션뷰와 넉넉한 거실 공간과 독립 침실</p>
-        </div>
+        <div class="hero-rule"></div>
       </div>
     </div>
   </section>
 
-  <!-- 2. 멤버쉽 가입 혜택 -->
-  <section id="benefits" style="background: #eceff2; padding: 70px 0;">
-    <div class="container" style="padding-top: 0; padding-bottom: 0;">
-      <h2 class="section-title">멤버쉽 가입 혜택</h2>
-      <p class="section-subtitle">호텔위더스 정회원 고객님께만 제공되는 특별한 특전입니다.</p>
-      <div class="benefits-wrapper">
-        <div class="benefit-item">
-          <div class="benefit-icon">✦</div>
-          <div class="benefit-text">
-            <strong>연간 전용 무료 숙박권 및 회원 우대 요금</strong>
-            <p>연중 우선 예약 및 회원 전용 특별 할인 요금 적용</p>
+  <!-- ===================== 객실 ===================== -->
+  <section id="rooms" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Rooms</p>
+        <h2>객실 둘러보기</h2>
+        <p>정동진의 바다를 마주한 아홉 가지 객실 타입. 회원·바우처 조건과 투숙 인원, 날짜에 따라 신청할 수 있는 객실과 숙박 가능 박수가 달라집니다.</p>
+      </div>
+      <div class="room-grid">
+        <article class="room-card">
+          <span class="room-no">01</span>
+          <img src="room1.jpg" alt="디럭스 더블·트윈 객실">
+          <div class="room-meta">
+            <h3>디럭스 더블 · 트윈</h3>
+            <p>아늑하고 품격 있는 기본 객실 · 2~3인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">02</span>
+          <img src="room_ondol.jpg" alt="디럭스 온돌 객실">
+          <div class="room-meta">
+            <h3>디럭스 온돌</h3>
+            <p>온돌 침구 3채의 가족형 한실 · 3~4인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">03</span>
+          <img src="room_family_twin.jpg" alt="디럭스 패밀리 트윈 객실">
+          <div class="room-meta">
+            <h3>디럭스 패밀리 트윈</h3>
+            <p>더블 베드 2개의 넉넉한 가족 객실 · 2~4인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">04</span>
+          <img src="room_pet_double.jpg" alt="디럭스 펫룸 더블 객실">
+          <div class="room-meta">
+            <h3>디럭스 펫룸 더블</h3>
+            <p>반려견 동반 전용 어메니티 객실 · 2인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">05</span>
+          <img src="room_pet_twin.jpg" alt="디럭스 펫룸 트윈 객실">
+          <div class="room-meta">
+            <h3>디럭스 펫룸 트윈</h3>
+            <p>반려견과 함께하는 더블+싱글 객실 · 2~3인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">06</span>
+          <img src="room_premium.jpg" alt="프리미엄 더블 트윈 객실">
+          <div class="room-meta">
+            <h3>프리미엄 더블 트윈</h3>
+            <p>더블 베드 2개의 여유로운 공간 · 2~4인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">07</span>
+          <img src="room_junior.jpg" alt="주니어 스위트 객실">
+          <div class="room-meta">
+            <h3>주니어 스위트</h3>
+            <p>거실과 분리된 원 베드룸 스위트 · 3~4인</p>
+          </div>
+        </article>
+        <article class="room-card">
+          <span class="room-no">08</span>
+          <img src="room_junior_ocean.jpg" alt="주니어 스위트 오션뷰 객실">
+          <div class="room-meta">
+            <h3>주니어 스위트 오션뷰</h3>
+            <p>동해 바다를 품은 스위트 오션뷰 · 3~4인</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 멤버십 ===================== -->
+  <section id="benefits" class="sec sec-alt">
+    <div class="wrap">
+      <div class="sec-head center">
+        <p class="eyebrow">Membership</p>
+        <h2>멤버십 가입 혜택</h2>
+        <p>호텔위더스 정회원 고객님께만 제공되는 특별한 특전입니다.</p>
+      </div>
+      <div class="benefit-grid">
+        <article class="benefit">
+          <p class="num">01</p>
+          <h3>연간 전용 무료 숙박권 및 회원 우대 요금</h3>
+          <p>연중 우선 예약과 회원 전용 특별 할인 요금이 적용됩니다. 소유하신 객실과 시즌 정책에 따라 숙박 가능 박수가 정해집니다.</p>
+        </article>
+        <article class="benefit">
+          <p class="num">02</p>
+          <h3>인피니티 풀 및 부대시설 상시 할인</h3>
+          <p>동해 뷰 인피니티 풀, 조식 뷔페, 카페 무료 쿠폰 등 부대시설 이용 혜택을 드립니다.</p>
+        </article>
+        <article class="benefit">
+          <p class="num">03</p>
+          <h3>1:1 전담 컨시어지 서비스</h3>
+          <p>회원 전용 직통 채널을 통해 원스톱으로 객실을 배정받으실 수 있습니다.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 예약 센터 ===================== -->
+  <section id="booking" class="sec booking-sec">
+    <div class="wrap">
+      <div class="sec-head center">
+        <p class="eyebrow">Reservation</p>
+        <h2>예약 센터</h2>
+        <p>회원·숙박권 예약 신청, 예약 현황 조회, 관리자 관리를 한 화면에서 이용하실 수 있습니다.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="예약 센터 메뉴">
+        <button class="tab" id="tab-book" role="tab" aria-selected="true" aria-controls="panel-book" data-tab="book">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/></svg>
+          예약 신청
+        </button>
+        <button class="tab" id="tab-lookup" role="tab" aria-selected="false" aria-controls="panel-lookup" data-tab="lookup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+          예약 현황
+        </button>
+        <button class="tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7.5A4 4 0 0 1 16 7.5V10M12 14v2.5"/></svg>
+          관리자
+        </button>
+      </div>
+
+      <!-- ----- 탭 1: 예약 신청 ----- -->
+      <section class="panel" id="panel-book" role="tabpanel" aria-labelledby="tab-book">
+        <div class="panel-head">
+          <div>
+            <h3>객실 예약 신청</h3>
+            <p>본인 확인 후 회원·바우처 조건과 투숙 인원, 날짜에 맞는 객실만 안내됩니다.</p>
+          </div>
+          <span class="demo-pill" id="demoPill" hidden>데모 모드 · 샘플 데이터</span>
+        </div>
+
+        <ol class="steps" id="stepBar">
+          <li data-dot="1" class="is-on"><span class="s-no">01</span><span class="s-txt">예약 유형</span></li>
+          <li data-dot="2"><span class="s-no">02</span><span class="s-txt">본인 확인</span></li>
+          <li data-dot="3"><span class="s-no">03</span><span class="s-txt">객실 선택</span></li>
+        </ol>
+
+        <!-- Step 1 -->
+        <div class="wstep" data-step="1">
+          <div class="type-grid">
+            <button class="type-card" data-type="member">
+              <span class="t-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20c.9-3.4 3.8-5.2 7.2-5.2s6.3 1.8 7.2 5.2"/></svg></span>
+              <span class="t-go">→</span>
+              <h4>멤버십 회원</h4>
+              <p>회원번호와 이름·연락처로 확인합니다.<br>오너쉽 회원 (객실 소유 회원)</p>
+            </button>
+            <button class="type-card" data-type="voucher">
+              <span class="t-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v1a2.5 2.5 0 0 0 0 5v1a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-1a2.5 2.5 0 0 0 0-5v-1Z"/><path d="M14 6v12" stroke-dasharray="2 2.4"/></svg></span>
+              <span class="t-go">→</span>
+              <h4>비회원 · 숙박 바우처</h4>
+              <p>숙박 바우처 일련번호로 확인합니다.<br>일반바우처 · VIP바우처 · 최대 3매</p>
+            </button>
+          </div>
+          <p class="empty-hint" style="margin-top:16px">멤버십 회원도 숙박 바우처 사용 시 <b>비회원 · 숙박 바우처</b>를 선택해 주세요.<br>본인 확인이 완료되어야 다음 단계가 열립니다.</p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="wstep" data-step="2" hidden>
+          <button class="btn btn-sm btn-line" id="backToType" type="button" style="margin-bottom:18px">← 예약 유형 다시 선택</button>
+          <form id="verifyForm" novalidate>
+            <!-- 회원 -->
+            <div id="memberFields" hidden>
+              <div class="field">
+                <label for="memberNo">회원번호 <span class="hint">예: OS1106</span></label>
+                <input class="input" id="memberNo" type="text" autocomplete="off" placeholder="회원번호를 입력해 주세요">
+              </div>
+            </div>
+            <!-- 바우처 -->
+            <div id="voucherFields" hidden>
+              <div class="field">
+                <span class="field-label">숙박 바우처 일련번호 <span class="hint">예: W260000 · 최대 3매</span></span>
+                <div id="voucherInputs"></div>
+                <button type="button" class="btn btn-sm btn-line" id="addVoucher">+ 추가 바우처 입력</button>
+                <p class="hint" style="margin-top:8px;display:block;margin-left:0">희망 박수(1~3박)에 맞춰 바우처를 추가 입력해 주세요. 각 바우처는 등록된 DB와 일치해야 합니다.</p>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="field">
+                <label for="vName">예약자 이름</label>
+                <input class="input" id="vName" type="text" autocomplete="name" placeholder="이름">
+              </div>
+              <div class="field">
+                <label for="vPhone">연락처</label>
+                <input class="input" id="vPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000">
+              </div>
+            </div>
+            <div class="field">
+              <label for="vEmail">이메일 <span class="hint">선택</span></label>
+              <input class="input" id="vEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+            </div>
+            <p class="notice info" id="guestHint">실제 투숙객이 예약자와 다른 경우, 다음 단계의 요청사항에 투숙객 성함을 기입해 주세요.</p>
+
+            <div class="err-block" id="verifyErr" role="alert"></div>
+            <button class="btn btn-gold" id="verifyBtn" type="submit" style="width:100%;margin-top:6px">본인 확인</button>
+            <p class="empty-hint" style="margin-top:14px" id="verifyHint"></p>
+          </form>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="wstep" data-step="3" hidden>
+          <div class="verified" id="verifiedBox">
+            <span class="v-ico">✓</span>
+            <div>
+              <h4 id="verifiedTitle">확인되었습니다</h4>
+              <p id="verifiedSub"></p>
+              <div class="v-chips" id="verifiedChips"></div>
+            </div>
+          </div>
+
+          <form id="bookForm" novalidate>
+            <div class="row-3">
+              <div class="field">
+                <label for="desiredDate">투숙희망일</label>
+                <input class="input" id="desiredDate" type="date" required>
+              </div>
+              <div class="field">
+                <label for="nights">희망 박수</label>
+                <select class="select" id="nights"></select>
+              </div>
+              <div class="field">
+                <label for="guests">투숙 인원</label>
+                <select class="select" id="guests"></select>
+              </div>
+            </div>
+            <p class="hint" id="dateHint" style="margin:-6px 0 16px;font-size:.78rem;color:var(--ink-3)"></p>
+            <div class="notice" id="voucherNotice" hidden></div>
+
+            <div class="field">
+              <span class="field-label">객실 타입 <span class="hint" id="roomLimitHint"></span></span>
+              <div class="room-opts" id="roomOpts"></div>
+              <p class="err" id="roomErr"></p>
+            </div>
+
+            <!-- 조건부 쿠폰 메뉴 -->
+            <div id="couponBox" hidden>
+              <div class="field">
+                <span class="field-label" id="couponLabel">업그레이드 쿠폰 사용 여부</span>
+                <div class="radio-row">
+                  <label class="radio-pill"><input type="radio" name="couponUse" value="no" checked><span>미사용</span></label>
+                  <label class="radio-pill"><input type="radio" name="couponUse" value="yes"><span>사용</span></label>
+                </div>
+                <div id="couponNoWrap" hidden style="margin-top:10px">
+                  <label for="couponNo" class="field-label" style="margin-top:10px">쿠폰번호 <span class="hint">예: CU2600000</span></label>
+                  <input class="input" id="couponNo" type="text" autocomplete="off" placeholder="쿠폰번호를 입력해 주세요">
+                  <p class="err" id="couponErr"></p>
+                </div>
+                <div class="notice" id="juniorNotice" hidden>
+                  <b>주니어 스위트 업그레이드 쿠폰 안내</b><br>
+                  주니어 스위트 오션뷰를 선택하시면 쿠폰 사용 처리되며, 별도 <b>뷰차지 3만 원</b>이 추가됩니다.
+                </div>
+              </div>
+            </div>
+
+            <!-- 추가 객실 -->
+            <div class="field">
+              <label class="check" for="extraToggle">
+                <input type="checkbox" id="extraToggle">
+                <span>동일 일정으로 객실을 추가 요청합니다 <small>선택 · 최대 4실</small></span>
+              </label>
+              <div id="extraBox" hidden style="margin-top:10px">
+                <div class="row">
+                  <div class="field">
+                    <label for="extraCount">추가 객실 수</label>
+                    <select class="select" id="extraCount"></select>
+                  </div>
+                  <div class="field">
+                    <label for="extraType">추가 객실 타입</label>
+                    <select class="select" id="extraType"></select>
+                  </div>
+                </div>
+                <div id="extraCouponBox" hidden style="margin-top:12px">
+                  <span class="field-label">추가 객실 · 주니어 스위트 업그레이드 쿠폰 사용 여부</span>
+                  <div class="radio-row">
+                    <label class="radio-pill"><input type="radio" name="extraCouponUse" value="no" checked><span>미사용</span></label>
+                    <label class="radio-pill"><input type="radio" name="extraCouponUse" value="yes"><span>사용</span></label>
+                  </div>
+                  <div id="extraCouponNoWrap" hidden style="margin-top:10px">
+                    <label for="extraCouponNo" class="field-label" style="margin-top:10px">추가 객실 쿠폰번호 <span class="hint">예: CU2600000</span></label>
+                    <input class="input" id="extraCouponNo" type="text" autocomplete="off" placeholder="쿠폰번호를 입력해 주세요">
+                  </div>
+                  <div class="notice" id="extraJuniorNotice" hidden>
+                    <b>주니어 스위트 오션뷰 안내</b><br>
+                    * 주니어 스위트 오션뷰는 쿠폰 사용처리 및 별도의 <b>뷰차지 3만 원</b>의 추가비용이 발생됩니다.
+                  </div>
+                </div>
+                <p class="hint" style="margin-top:8px;display:block;margin-left:0">* 3개 이상 다른 타입의 객실을 예약하실 경우 예약신청을 추가 접수하셔야 합니다.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="requests">요청사항 <span class="hint">실제 투숙객이 다르면 이곳에 기입해 주세요</span></label>
+              <textarea class="textarea" id="requests" placeholder="예: 고층 객실, 늦은 체크인, 유아 침대 요청 / 실제 투숙객: 홍길동"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="check" for="consent">
+                <input type="checkbox" id="consent">
+                <span>개인정보 수집·이용 및 예약 이용에 동의합니다 <small>필수 · 이름·연락처·이메일은 예약 확인과 안내 목적으로만 사용됩니다.</small></span>
+              </label>
+              <p class="err" id="consentErr"></p>
+            </div>
+
+            <div class="summary" id="bookSummary"></div>
+            <div class="err-block" id="bookErr" role="alert"></div>
+            <button class="btn btn-gold" id="submitBtn" type="submit" style="width:100%">예약 신청 접수</button>
+          </form>
+        </div>
+
+        <!-- Step 4: 접수 완료 -->
+        <div class="wstep" data-step="4" hidden>
+          <div class="result">
+            <div class="r-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h3>예약 신청이 접수되었습니다</h3>
+            <p>담당자 확인 후 예약 확정 여부를 안내드립니다.<br>아래 접수번호로 예약 현황을 조회하실 수 있습니다.</p>
+            <div class="receipt">
+              <span class="r-lab">접수번호</span>
+              <span class="r-no" id="doneId">—</span>
+            </div>
+            <p class="r-note" id="doneNote"></p>
+          </div>
+          <div class="summary" id="doneSummary"></div>
+          <div class="result-actions">
+            <button class="btn btn-gold" id="goLookup" type="button">예약 현황에서 확인</button>
+            <button class="btn btn-line" id="newBooking" type="button">새 예약 신청</button>
           </div>
         </div>
-        <div class="benefit-item">
-          <div class="benefit-icon">✦</div>
-          <div class="benefit-text">
-            <strong>인피니티 풀 및 호텔 부대시설 상시 할인</strong>
-            <p>동해 뷰 인피니티 풀, 조식 뷔페, 카페 무료쿠폰 및 할인 혜택</p>
+      </section>
+
+      <!-- ----- 탭 2: 예약 현황 ----- -->
+      <section class="panel" id="panel-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+        <div class="panel-head">
+          <div>
+            <h3>예약 현황 조회</h3>
+            <p>예약자 이름과 연락처, 또는 접수번호로 조회하실 수 있습니다.</p>
           </div>
         </div>
-        <div class="benefit-item">
-          <div class="benefit-icon">✦</div>
-          <div class="benefit-text">
-            <strong>1:1 전담 컨시어지 서비스</strong>
-            <p>회원 전용 전담 직통 채널을 통해 원스톱 객실 배정</p>
+
+        <div class="seg" role="group" aria-label="조회 방식">
+          <button type="button" data-lk="person" aria-pressed="true">이름 + 연락처</button>
+          <button type="button" data-lk="id" aria-pressed="false">접수번호</button>
+        </div>
+
+        <form id="lookupForm" novalidate>
+          <div id="lkPerson">
+            <div class="row">
+              <div class="field">
+                <label for="lkName">예약자 이름</label>
+                <input class="input" id="lkName" type="text" autocomplete="name" placeholder="이름">
+              </div>
+              <div class="field">
+                <label for="lkPhone">연락처</label>
+                <input class="input" id="lkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000">
+              </div>
+            </div>
+          </div>
+          <div id="lkId" hidden>
+            <div class="row">
+              <div class="field">
+                <label for="lkNo">접수번호</label>
+                <input class="input" id="lkNo" type="text" autocomplete="off" placeholder="예: HW-261214-4821">
+              </div>
+              <div class="field">
+                <label for="lkPhone2">연락처 <span class="hint">선택</span></label>
+                <input class="input" id="lkPhone2" type="tel" inputmode="tel" placeholder="010-0000-0000">
+              </div>
+            </div>
+          </div>
+          <div class="err-block" id="lookupErr" role="alert"></div>
+          <button class="btn btn-dark" id="lookupBtn" type="submit" style="width:100%">예약 내역 조회</button>
+        </form>
+
+        <div class="lookup-list" id="lookupList"></div>
+      </section>
+
+      <!-- ----- 탭 3: 관리자 ----- -->
+      <section class="panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
+        <!-- 잠금 화면 -->
+        <div id="adminGate">
+          <div class="admin-gate">
+            <div class="g-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="24" height="24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7.5A4 4 0 0 1 16 7.5V10M12 14v2.5"/></svg></div>
+            <h4>관리자 로그인</h4>
+            <p>관리자 비밀번호(PIN)를 입력해 주세요.</p>
+            <form id="pinForm">
+              <input class="input pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="••••" aria-label="관리자 PIN">
+              <div class="err-block" id="pinErr" role="alert" style="margin-top:12px"></div>
+              <button class="btn btn-dark" type="submit" style="width:100%;margin-top:10px">들어가기</button>
+            </form>
           </div>
         </div>
+
+        <!-- 대시보드 -->
+        <div id="adminDash" hidden>
+          <div class="admin-head">
+            <div class="a-title">예약 관리 <span id="adminUpdated"></span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-line" id="csvBtn" type="button">CSV 내려받기</button>
+              <button class="btn btn-sm btn-line" id="refreshBtn" type="button">새로고침</button>
+              <button class="btn btn-sm btn-line" id="logoutBtn" type="button">로그아웃</button>
+            </div>
+          </div>
+
+          <div class="stat-row" id="statRow"></div>
+
+          <div class="admin-subtabs" role="group" aria-label="관리 항목">
+            <button type="button" data-sub="bookings" aria-pressed="true">예약 관리</button>
+            <button type="button" data-sub="members" aria-pressed="false">회원 DB</button>
+            <button type="button" data-sub="vouchers" aria-pressed="false">바우처 DB</button>
+            <button type="button" data-sub="coupons" aria-pressed="false">쿠폰 DB</button>
+          </div>
+
+          <div id="subBookings">
+            <div class="filter-row">
+              <input class="input f-q" id="admQ" type="search" placeholder="이름 · 연락처 · 접수번호 · 객실 검색">
+              <select class="select" id="admStatus" aria-label="상태 필터">
+                <option value="all">전체 상태</option>
+                <option value="접수대기">접수대기</option>
+                <option value="예약확정">예약확정</option>
+                <option value="취소">취소</option>
+              </select>
+              <select class="select" id="admType" aria-label="유형 필터">
+                <option value="all">전체 유형</option>
+                <option value="member">멤버십</option>
+                <option value="voucher">숙박권</option>
+              </select>
+            </div>
+            <div class="adm-list" id="admList"></div>
+          </div>
+
+          <div id="subMembers" hidden>
+            <div class="field" style="max-width:320px"><input class="input" id="memQ" type="search" placeholder="회원번호 · 이름 · 연락처 검색"></div>
+            <div class="table-scroll">
+              <table class="mem-table">
+                <thead><tr><th>회원번호</th><th>회원명</th><th>연락처</th><th>소유호실</th><th>사용이력</th><th>비고</th></tr></thead>
+                <tbody id="memBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="subVouchers" hidden>
+            <div class="field" style="max-width:320px"><input class="input" id="vqSearch" type="search" placeholder="바우처번호 · 이름 · 연락처 검색"></div>
+            <div class="table-scroll">
+              <table class="mem-table">
+                <thead><tr><th>바우처번호</th><th>이름</th><th>연락처</th><th>종류</th><th>사용여부</th><th>유효기간</th></tr></thead>
+                <tbody id="vqBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="subCoupons" hidden>
+            <div class="field" style="max-width:320px"><input class="input" id="cpSearch" type="search" placeholder="쿠폰번호 · 이름 · 종류 검색"></div>
+            <div class="table-scroll">
+              <table class="mem-table">
+                <thead><tr><th>쿠폰번호</th><th>이름</th><th>종류</th><th>사용여부</th><th>유효기간</th></tr></thead>
+                <tbody id="cpBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-top">
+      <div class="f-brand">호텔위더스 정동진<small>Hotel Withus</small></div>
+      <div class="f-info">
+        <b>주소</b> 강원특별자치도 강릉시 강동면 헌화로 920-16<br>
+        <b>예약 문의</b> 0507-1457-9911
       </div>
     </div>
-  </section>
-
-  <!-- 3. 탈리(Tally) 예약 신청창 -->
-  <section id="booking" class="container">
-    <h2 class="section-title">회원 & 숙박권 예약 신청</h2>
-    <p class="section-subtitle">아래 신청서를 작성해 주시면 담당자가 확인후 회신드립니다.</p>
-    <div class="booking-section">
-      <iframe src="https://tally.so/r/RGOvJd?transparentBackground=1"></iframe>
+    <div class="f-bot">
+      <span>회원전용 예약센터</span>
+      <span>© 2026 Hotel Withus Jeongdongjin</span>
     </div>
-  </section>
+  </div>
+</footer>
 
-  <!-- 하단 정보 -->
-  <footer>
-    <p><strong>호텔위더스 정동진 회원전용 예약센터</strong></p>
-    <p style="margin-top: 6px;">강원특별자치도 강릉시 강동면 헌화로 920-16 | 예약문의: 033-660-9911</p>
-  </footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script>
+/* 히어로 배경 영상: 유튜브에 닿을 수 있을 때만 iframe을 넣습니다.
+   (피클 미리보기·오프라인에서는 방문 차단으로 흰 화면이 덮이지 않도록 사진 배경을 유지) */
+(function () {
+  'use strict';
+  var host = document.querySelector('.hero-media');
+  if (!host) return;
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  var src = 'https://www.youtube.com/embed/txuk-AxBxkU?autoplay=1&mute=1&loop=1&playlist=txuk-AxBxkU&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1';
+  function insert() {
+    var f = document.createElement('iframe');
+    f.src = src;
+    f.title = '호텔위더스 홍보영상';
+    f.setAttribute('frameborder', '0');
+    f.setAttribute('tabindex', '-1');
+    f.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+    f.setAttribute('allowfullscreen', '');
+    host.appendChild(f);
+  }
+  try {
+    fetch('https://www.youtube.com/favicon.ico', { mode: 'no-cors', cache: 'no-store' })
+      .then(insert)
+      .catch(function () { /* 차단됨 → 사진 배경 유지 */ });
+  } catch (e) { /* fetch 미지원 → 사진 배경 유지 */ }
+})();
+</script>
+<script>
+/* =====================================================================
+   호텔위더스 정동진 — 예약센터 스크립트
+   · CONFIG.APPS_SCRIPT_URL 이 비어 있으면 자동으로 데모 모드(localStorage)
+   · URL을 넣으면 구글 시트(Apps Script)와 통신
+   · 회원/바우처 데이터는 서버(구글 시트)에만 있으며, 이 파일에는 가상의
+     데모 데이터만 들어 있습니다. 실제 개인정보는 절대 넣지 마세요.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var CONFIG = {
+    /* 구글 Apps Script 웹앱 배포 후 아래에 URL을 붙여 넣으세요.
+       비워 두면 데모 모드로 동작합니다. */
+    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyjOZ9QnnuCLeI-KcNcjtv9hRwyUXadUdbjboc1pArUjXX7IGS-skBis-sI7VoWQs4U/exec',
+    /* 관리자 PIN — 실제 운영 시 반드시 변경 (Code.gs의 ADMIN_PIN도 함께 변경) */
+    ADMIN_PIN: '1979',
+    REQUEST_TIMEOUT: 15000
+  };
+
+  var KEY = {
+    members: 'hw.demo.members.v2',
+    vouchers: 'hw.demo.vouchers.v2',
+    bookings: 'hw.demo.bookings.v2',
+    coupons: 'hw.demo.coupons.v2'
+  };
+
+  /* ---------------- 객실 타입 9종 ---------------- */
+  var ROOM_TYPES = [
+    { id: 'deluxeDouble', name: '디럭스 더블', beds: '더블 1', min: 2, max: 2, img: 'room1.jpg', group: 'deluxe' },
+    { id: 'deluxeTwin', name: '디럭스 트윈', beds: '더블 1 + 싱글 1', min: 2, max: 3, img: 'room1.jpg', group: 'deluxe' },
+    { id: 'deluxeOndol', name: '디럭스 온돌', beds: '침구 3', min: 3, max: 4, img: 'room_ondol.jpg', group: 'deluxe' },
+    { id: 'deluxeFamily', name: '디럭스 패밀리 트윈', beds: '더블 1 + 더블 1', min: 2, max: 4, img: 'room_family_twin.jpg', group: 'deluxe' },
+    { id: 'petDouble', name: '디럭스 펫룸 더블', beds: '더블 1 · 애견동반', min: 2, max: 2, img: 'room_pet_double.jpg', group: 'pet' },
+    { id: 'petTwin', name: '디럭스 펫룸 트윈', beds: '더블 1 + 싱글 1 · 애견동반', min: 2, max: 3, img: 'room_pet_twin.jpg', group: 'pet' },
+    { id: 'premiumDoubleTwin', name: '프리미엄 더블 트윈', beds: '더블 1 + 더블 1', min: 2, max: 4, img: 'room_premium.jpg', group: 'premium' },
+    { id: 'juniorSuite', name: '주니어 스위트', beds: '더블 1 + 싱글 1', min: 3, max: 4, img: 'room_junior.jpg', group: 'junior' },
+    { id: 'juniorSuiteOcean', name: '주니어 스위트 오션뷰', beds: '더블 1 + 싱글 1 · 오션뷰', min: 3, max: 4, img: 'room_junior_ocean.jpg', group: 'junior' },
+    { id: 'otherRoom', name: '기타 (요청사항 기입)', beds: '요청사항에 희망 객실 기입', min: 1, max: 4, img: 'hero_view.jpg', group: 'other' }
+  ];
+  var ALL_ROOM_IDS = ['deluxeDouble', 'deluxeTwin', 'deluxeOndol', 'deluxeFamily', 'petDouble', 'petTwin', 'premiumDoubleTwin', 'juniorSuite', 'juniorSuiteOcean'];
+  var VOUCHER_ROOM_IDS = ['deluxeDouble', 'deluxeTwin', 'juniorSuite', 'otherRoom'];
+
+  /* 바우처 등급별 신청 가능 객실 — Tally 설정 의도(4종: 디럭스 더블/트윈, 주니어 스위트, 기타) 반영 */
+  var VOUCHER_ROOM_ALLOW = {
+    '일반 바우처': VOUCHER_ROOM_IDS.slice(),
+    'VIP 바우처': VOUCHER_ROOM_IDS.slice()
+  };
+
+  /* ---------------- 연휴 · 시즌 정책 ----------------
+     · 성수기: 7~8월, 12/31
+     · 주말·연휴: 금·토 체크인 또는 공휴일
+     · 박수 정책: 2026년까지 주중 2박 / 주말·연휴 2박 / 성수기 1박,
+                  2027년부터는 5박
+     · 일반바우처: 성수기 사용 불가, 주말·연휴 1매당 5만 원 추가
+     · VIP바우처: 12/31 제외 전 기간 사용 가능, 추가금 없음
+     HOLIDAYS는 호텔 운영 기준에 맞게 보완하세요 (Code.gs와 동일). */
+  var HOLIDAYS = {
+    '2026-01-01': 1, '2026-02-16': 1, '2026-02-17': 1, '2026-02-18': 1,
+    '2026-03-01': 1, '2026-05-05': 1, '2026-05-24': 1, '2026-06-06': 1,
+    '2026-08-15': 1, '2026-09-24': 1, '2026-09-25': 1, '2026-09-26': 1,
+    '2026-10-03': 1, '2026-10-09': 1, '2026-12-25': 1,
+    '2027-01-01': 1, '2027-02-06': 1, '2027-02-07': 1, '2027-02-08': 1,
+    '2027-03-01': 1, '2027-05-05': 1, '2027-05-13': 1, '2027-06-06': 1,
+    '2027-08-15': 1, '2027-09-14': 1, '2027-09-15': 1, '2027-09-16': 1,
+    '2027-10-03': 1, '2027-10-09': 1, '2027-12-25': 1
+  };
+
+  function dayPolicy(dateStr) {
+    var d = parseISO(dateStr);
+    var y = d.getFullYear(), m = d.getMonth() + 1, dd = d.getDate(), dow = d.getDay();
+    var isPeak = (m === 7 || m === 8) || (m === 12 && dd === 31);
+    var isWeekend = (dow === 5 || dow === 6);
+    var isHoliday = !!HOLIDAYS[dateStr] || isWeekend;
+    var key = isPeak ? 'peak' : (isHoliday ? 'holiday' : 'weekday');
+    var maxNights = y <= 2026 ? (key === 'peak' ? 1 : 2) : 5;
+    return {
+      key: key,
+      maxNights: maxNights,
+      label: key === 'peak' ? '성수기' : (key === 'holiday' ? '주말·연휴' : '비수기 주중'),
+      year: y
+    };
+  }
+
+  /* 바우처 등급 + 날짜 → 사용 가능 여부와 1매당 추가금 */
+  function voucherRule(type, dateStr) {
+    var p = dayPolicy(dateStr);
+    var vip = type === 'VIP 바우처';
+    var isLastDay = dateStr.slice(5) === '12-31';
+    if (vip) {
+      if (isLastDay) return { ok: false, reason: 'VIP바우처는 12월 31일에는 사용할 수 없습니다.', surchargePer: 0, policy: p };
+      return { ok: true, surchargePer: 0, policy: p };
+    }
+    if (p.key === 'peak') return { ok: false, reason: '일반바우처는 성수기(7~8월, 12/31)에는 사용할 수 없습니다. VIP바우처로 문의해 주세요.', surchargePer: 0, policy: p };
+    return { ok: true, surchargePer: p.key === 'holiday' ? 50000 : 0, policy: p };
+  }
+
+  /* ---------------- 샘플 데이터(데모 · 모두 가상의 인물/번호) ---------------- */
+  var SAMPLE = {
+    members: [
+      { no: 'OS1106', name: '김정동', phone: '010-1234-5678', roomOwned: '1106호', usage: { weekday1: '2026-03-10', weekday2: '', holiday1: '', holiday2: '', peak1: '' }, memo: '데모 회원' },
+      { no: 'OS1107', name: '이선우', phone: '010-2345-6789', roomOwned: '1107호', usage: { weekday1: '2026-05-12', weekday2: '2026-09-08', holiday1: '', holiday2: '', peak1: '' }, memo: '' },
+      { no: 'OS1108', name: '박하늘', phone: '010-3456-7890', roomOwned: '1108호', usage: { weekday1: '', weekday2: '', holiday1: '', holiday2: '', peak1: '' }, memo: '' }
+    ],
+    vouchers: [
+      { no: 'W260000', name: '김정동', phone: '010-1234-5678', type: '일반 바우처', used: false, until: '2026-12-31' },
+      { no: 'W260001', name: '이선우', phone: '010-2345-6789', type: '일반 바우처', used: false, until: '2026-12-31' },
+      { no: 'W260002', name: '정하람', phone: '010-5678-9012', type: 'VIP 바우처', used: false, until: '2027-03-31' },
+      { no: 'W260003', name: '박하늘', phone: '010-3456-7890', type: '일반 바우처', used: true, until: '2026-12-31' },
+      { no: 'W260004', name: '최은별', phone: '010-4567-8901', type: 'VIP 바우처', used: false, until: '2026-12-31' }
+    ],
+    coupons: [
+      { no: 'CU2600000', name: '김정동', type: '주니어 스위트 업그레이드', used: false, until: '2027-06-30' },
+      { no: 'CU2600001', name: '이선우', type: '객실 업그레이드', used: false, until: '2027-06-30' },
+      { no: 'CU2600002', name: '박하늘', type: '객실 업그레이드', used: true, until: '2026-12-31' }
+    ],
+    bookings: [
+      {
+        id: 'HW-261210-1042', createdAt: '2026-12-10T10:42:00+09:00', type: 'member', credential: 'OS1106',
+        vouchers: [], voucherTypes: [], email: 'jd.kim@example.com', name: '김정동', phone: '010-1234-5678',
+        desiredDate: '2026-12-20', nights: 2, checkout: '2026-12-22', guests: 4,
+        roomId: 'juniorSuiteOcean', roomName: '주니어 스위트 오션뷰',
+        couponUsed: true, couponKind: 'junior', couponNo: 'CU2600000', viewCharge: 30000,
+        holidaySurcharge: 0, policyLabel: '비수기 주중',
+        extraRooms: 0, extraRoomType: '', extraRoomName: '',
+        requests: '고층 오션뷰 객실 부탁드립니다.', status: '예약확정', memo: '12/20 오션뷰 배정 완료'
+      },
+      {
+        id: 'HW-261211-2210', createdAt: '2026-12-11T22:10:00+09:00', type: 'voucher', credential: 'W260001',
+        vouchers: ['W260001'], voucherTypes: ['일반 바우처'], email: '', name: '이선우', phone: '010-2345-6789',
+        desiredDate: '2026-12-17', nights: 1, checkout: '2026-12-18', guests: 2,
+        roomId: 'petTwin', roomName: '디럭스 펫룸 트윈',
+        couponUsed: false, couponKind: 'upgrade', couponNo: '', viewCharge: 0,
+        holidaySurcharge: 0, policyLabel: '비수기 주중',
+        extraRooms: 0, extraRoomType: '', extraRoomName: '',
+        requests: '말티즈 동반(5kg) 예정입니다. 실제 투숙객: 이선우', status: '접수대기', memo: ''
+      },
+      {
+        id: 'HW-261209-0918', createdAt: '2026-12-09T09:18:00+09:00', type: 'voucher', credential: 'W260002',
+        vouchers: ['W260002'], voucherTypes: ['VIP 바우처'], email: '', name: '정하람', phone: '010-5678-9012',
+        desiredDate: '2026-12-24', nights: 2, checkout: '2026-12-26', guests: 3,
+        roomId: 'juniorSuite', roomName: '주니어 스위트',
+        couponUsed: false, couponKind: 'junior', couponNo: '', viewCharge: 0,
+        holidaySurcharge: 0, policyLabel: '비수기 주중',
+        extraRooms: 1, extraRoomType: 'deluxeTwin', extraRoomName: '디럭스 트윈',
+        requests: '유아 침대 1개 요청', status: '취소', memo: '연말 성수기 객실 만실 — 다른 날짜 안내'
+      }
+    ]
+  };
+
+  /* ---------------- 유틸 ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function digits(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+  function normName(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toLowerCase(); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseISO(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDaysISO(s, n) { var d = parseISO(s); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function diffNights(a, b) { if (!a || !b) return 0; return Math.round((parseISO(b) - parseISO(a)) / 86400000); }
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function fmtDate(s) { if (!s) return '—'; var d = parseISO(s); return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + '(' + WD[d.getDay()] + ')'; }
+  function fmtDateTime(s) {
+    if (!s) return '—';
+    var d = new Date(s);
+    if (isNaN(d.getTime())) d = parseISO(String(s).slice(0, 10));
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg, bad) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.toggle('bad', !!bad);
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2800);
+  }
+  function newReceipt() {
+    var d = new Date();
+    var ymd = String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
+    return 'HW-' + ymd + '-' + String(Math.floor(1000 + Math.random() * 9000));
+  }
+  function statusClass(s) {
+    if (s === '예약확정' || s === '이용완료') return 'confirm';
+    if (s === '취소' || s === '반려') return 'cancel';
+    return 'wait';
+  }
+  function typeLabel(t) { return t === 'voucher' ? '바우처' : '멤버십'; }
+  function roomById(id) {
+    for (var i = 0; i < ROOM_TYPES.length; i++) if (ROOM_TYPES[i].id === id) return ROOM_TYPES[i];
+    return null;
+  }
+  function roomName(id) { var r = roomById(id); return r ? r.name : id; }
+  function money(n) { return (Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원'; }
+
+  var isDemo = !CONFIG.APPS_SCRIPT_URL;
+
+  /* ---------------- 데모 저장소 ---------------- */
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+  function demoMembers() { return readJSON(KEY.members, null) || SAMPLE.members.slice(); }
+  function demoVouchers() { return readJSON(KEY.vouchers, null) || SAMPLE.vouchers.slice(); }
+  function demoCoupons() { return readJSON(KEY.coupons, null) || SAMPLE.coupons.slice(); }
+  function demoBookings() { return readJSON(KEY.bookings, null) || SAMPLE.bookings.slice(); }
+  function ensureDemoSeed() { /* 샘플 예약은 저장값이 없을 때 기본으로 보여 줍니다 */ }
+
+  function usageSummary(u) {
+    if (!u) return '';
+    var c = { weekday: 0, holiday: 0, peak: 0 };
+    ['weekday1', 'weekday2'].forEach(function (k) { if (u[k]) c.weekday++; });
+    ['holiday1', 'holiday2'].forEach(function (k) { if (u[k]) c.holiday++; });
+    if (u.peak1) c.peak++;
+    return '주중 ' + c.weekday + '/2 · 주말연휴 ' + c.holiday + '/2 · 성수기 ' + c.peak + '/1 사용';
+  }
+
+  /* ---------------- 데모 API (서버와 같은 응답 형식) ---------------- */
+  function demoApi(action, p) {
+    p = p || {};
+    function out(data) { return { ok: true, data: data, mode: 'demo' }; }
+    function fail(msg, code) { return { ok: false, error: msg, code: code || 'error', mode: 'demo' }; }
+
+    if (action === 'verifyMember') {
+      var mno = String(p.memberNo || '').trim().toUpperCase();
+      var list = demoMembers();
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (String(m.no).toUpperCase() === mno && normName(m.name) === normName(p.name) && digits(m.phone) === digits(p.phone)) {
+          return out({
+            kind: 'member', memberNo: m.no, name: m.name, phone: m.phone,
+            roomOwned: m.roomOwned || '', usage: m.usage || {}, usageText: usageSummary(m.usage),
+            rooms: ALL_ROOM_IDS.slice()
+          });
+        }
+      }
+      return fail('입력하신 정보와 일치하는 회원을 찾을 수 없습니다.', 'not_found');
+    }
+
+    if (action === 'verifyVouchers') {
+      var nos = (p.voucherNos || []).slice(0, 3);
+      var vs = demoVouchers();
+      var okList = [], badList = [];
+      for (var j = 0; j < nos.length; j++) {
+        var no = String(nos[j] || '').trim().toUpperCase();
+        if (!no) continue;
+        var found = null;
+        for (var k = 0; k < vs.length; k++) if (String(vs[k].no).toUpperCase() === no) { found = vs[k]; break; }
+        if (!found) { badList.push({ no: no, reason: '등록되지 않은 바우처 번호입니다.' }); continue; }
+        if (found.used) { badList.push({ no: no, reason: '이미 사용된 바우처입니다.' }); continue; }
+        if (found.until && found.until < todayISO()) { badList.push({ no: no, reason: '유효기간이 지났습니다. (' + found.until + '까지)' }); continue; }
+        okList.push({ no: found.no, ownerName: found.name, type: found.type, until: found.until });
+      }
+      if (badList.length) return fail(badList.map(function (b) { return b.no + ' — ' + b.reason; }).join(' / '), 'invalid_voucher');
+      if (!okList.length) return fail('바우처 번호를 입력해 주세요.', 'empty');
+      var allow = [];
+      okList.forEach(function (v) {
+        (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+      });
+      return out({ kind: 'voucher', vouchers: okList, rooms: allow });
+    }
+
+    if (action === 'verifyCoupon') {
+      var cno = String(p.couponNo || '').trim().toUpperCase();
+      if (!/^CU[0-9]{7}$/.test(cno)) return fail('쿠폰번호 형식을 확인해 주세요. (예: CU2600000)', 'format');
+      var cs = demoCoupons();
+      var c = null;
+      for (var q = 0; q < cs.length; q++) if (String(cs[q].no).toUpperCase() === cno) { c = cs[q]; break; }
+      if (!c) return fail('등록되지 않은 쿠폰번호입니다.', 'not_found');
+      if (c.used) return fail('이미 사용된 쿠폰입니다.', 'used');
+      if (c.until && c.until < todayISO()) return fail('유효기간이 지난 쿠폰입니다. (' + c.until + '까지)', 'expired');
+      if (p.kind === 'junior' && c.type !== '주니어 스위트 업그레이드') return fail('선택하신 객실에는 ‘주니어 스위트 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
+      if (p.kind === 'upgrade' && c.type === '주니어 스위트 업그레이드') return fail('선택하신 객실에는 ‘객실 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
+      return out({ coupon: { no: c.no, type: c.type, until: c.until } });
+    }
+
+    if (action === 'createBooking') {
+      var valid = p.type === 'voucher'
+        ? demoApi('verifyVouchers', { voucherNos: p.vouchers || [] })
+        : demoApi('verifyMember', { memberNo: p.credential, name: p.name, phone: p.phone });
+      if (!valid.ok) return valid;
+      if (!p.consent) return fail('개인정보 수집·이용 및 예약 이용에 동의해 주세요.', 'consent');
+      if (p.couponUsed) {
+        var crt = roomById(p.roomId);
+        var crank = crt && crt.group === 'junior' ? 'junior' : 'upgrade';
+        var cr = demoApi('verifyCoupon', { couponNo: p.couponNo, kind: crank });
+        if (!cr.ok) return cr;
+      }
+      var check = validateBooking(p, valid.data);
+      if (!check.ok) return fail(check.error, check.code);
+      var bookings = demoBookings();
+      var rec = buildRecord(p, check, valid.data);
+      bookings.unshift(rec);
+      writeJSON(KEY.bookings, bookings);
+      return out({ booking: rec });
+    }
+
+    if (action === 'lookup') {
+      var all = demoBookings();
+      var hit = [];
+      var wantId = String(p.bookingId || '').trim().toUpperCase();
+      var phone = digits(p.phone);
+      for (var n = 0; n < all.length; n++) {
+        var b = all[n];
+        if (wantId) {
+          if (String(b.id).toUpperCase() !== wantId) continue;
+          if (phone && digits(b.phone) !== phone) continue;
+          hit.push(b);
+        } else if (normName(b.name) === normName(p.name) && digits(b.phone) === phone) {
+          hit.push(b);
+        }
+      }
+      if (!hit.length) return fail('조회되는 예약 내역이 없습니다. 이름과 연락처를 확인해 주세요.', 'not_found');
+      return out({ bookings: hit });
+    }
+
+    if (action === 'adminList') {
+      if (String(p.pin) !== String(CONFIG.ADMIN_PIN)) return fail('관리자 비밀번호가 올바르지 않습니다.', 'pin');
+      ensureDemoSeed();
+      return out({ bookings: demoBookings(), members: demoMembers(), vouchers: demoVouchers(), coupons: demoCoupons(), demo: true });
+    }
+
+    if (action === 'adminUpdate') {
+      if (String(p.pin) !== String(CONFIG.ADMIN_PIN)) return fail('관리자 비밀번호가 올바르지 않습니다.', 'pin');
+      var arr = demoBookings();
+      var found = null;
+      for (var r = 0; r < arr.length; r++) if (arr[r].id === p.id) { found = arr[r]; break; }
+      if (!found) return fail('해당 예약을 찾을 수 없습니다.', 'not_found');
+      if (p.status) found.status = p.status;
+      if (typeof p.memo === 'string') found.memo = p.memo;
+      found.updatedAt = new Date().toISOString();
+      writeJSON(KEY.bookings, arr);
+      if (p.status === '예약확정') {
+        if (found.type === 'voucher') {
+          var vlist = demoVouchers();
+          (found.vouchers || []).forEach(function (no) {
+            for (var v = 0; v < vlist.length; v++) if (String(vlist[v].no).toUpperCase() === String(no).toUpperCase()) { vlist[v].used = true; vlist[v].usedAt = todayISO(); }
+          });
+          writeJSON(KEY.vouchers, vlist);
+        }
+        if (found.couponUsed && found.couponNo) {
+          var clist = demoCoupons();
+          for (var c2 = 0; c2 < clist.length; c2++) if (String(clist[c2].no).toUpperCase() === String(found.couponNo).toUpperCase()) { clist[c2].used = true; clist[c2].usedAt = todayISO(); }
+          writeJSON(KEY.coupons, clist);
+        }
+      }
+      return out({ booking: found });
+    }
+
+    return fail('알 수 없는 요청입니다.', 'unknown_action');
+  }
+
+  /* 예약 레코드 만들기(서버·데모 공통) */
+  function buildRecord(p, check, verified) {
+    var rt = roomById(p.roomId);
+    var exRt = p.extraRooms ? roomById(p.extraRoomType) : null;
+    var types = p.type === 'voucher' ? (verified && verified.vouchers ? verified.vouchers.map(function (v) { return v.type; }) : []) : [];
+    return {
+      id: newReceipt(), createdAt: new Date().toISOString(), type: p.type,
+      credential: String(p.credential || (p.vouchers && p.vouchers[0]) || ''),
+      vouchers: p.type === 'voucher' ? (p.vouchers || []) : [],
+      voucherTypes: types,
+      email: p.email || '', name: p.name, phone: p.phone,
+      desiredDate: p.desiredDate, nights: check.nights, checkout: addDaysISO(p.desiredDate, check.nights),
+      guests: Number(p.guests) || 2, roomId: p.roomId, roomName: rt ? rt.name : p.roomId,
+      couponUsed: !!p.couponUsed, couponKind: p.couponUsed ? (check.junior ? 'junior' : 'upgrade') : null,
+      couponNo: p.couponUsed ? String(p.couponNo || '').toUpperCase() : '',
+      viewCharge: (p.couponUsed && p.roomId === 'juniorSuiteOcean') ? 30000 : 0,
+      holidaySurcharge: check.surcharge || 0,
+      policyLabel: check.policy ? check.policy.label : '',
+      extraRooms: Number(p.extraRooms) || 0, extraRoomType: p.extraRooms ? p.extraRoomType : '',
+      extraRoomName: exRt ? exRt.name : '',
+      requests: p.requests || '', consent: !!p.consent,
+      status: '접수대기', memo: ''
+    };
+  }
+
+  /* 예약 조건 검증 (클라이언트·서버 동일 규칙) */
+  function validateBooking(p, verified) {
+    var allow = [], surcharge = 0, voucherTypes = [];
+    if (p.type === 'voucher') {
+      if (!verified || !verified.vouchers || !verified.vouchers.length) return { ok: false, error: '바우처 확인이 필요합니다.' };
+      verified.vouchers.forEach(function (v) {
+        voucherTypes.push(v.type);
+        (VOUCHER_ROOM_ALLOW[v.type] || []).forEach(function (id) { if (allow.indexOf(id) < 0) allow.push(id); });
+      });
+    } else {
+      if (!verified) return { ok: false, error: '회원 확인이 필요합니다.' };
+      allow = ALL_ROOM_IDS.slice();
+    }
+
+    var rt = roomById(p.roomId);
+    if (!rt) return { ok: false, error: '객실 타입을 선택해 주세요.', code: 'room' };
+    if (allow.indexOf(rt.id) < 0) return { ok: false, error: '선택하신 조건에서는 이 객실을 신청할 수 없습니다.', code: 'room' };
+
+    if (!p.desiredDate) return { ok: false, error: '투숙희망일을 선택해 주세요.', code: 'date' };
+    if (p.desiredDate < todayISO()) return { ok: false, error: '지난 날짜로는 예약할 수 없습니다.', code: 'date' };
+
+    var policy = dayPolicy(p.desiredDate);
+    var nights = Number(p.nights) || 0;
+    if (nights < 1) return { ok: false, error: '희망 박수를 선택해 주세요.', code: 'nights' };
+    if (nights > policy.maxNights) {
+      return { ok: false, error: policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', code: 'nights' };
+    }
+
+    /* 바우처 등급별 사용 가능 날짜 · 연휴 추가금 */
+    if (p.type === 'voucher') {
+      for (var i = 0; i < verified.vouchers.length; i++) {
+        var rule = voucherRule(verified.vouchers[i].type, p.desiredDate);
+        if (!rule.ok) return { ok: false, error: verified.vouchers[i].no + ' — ' + rule.reason, code: 'voucher_date' };
+        surcharge += rule.surchargePer;
+      }
+    }
+
+    var guests = Number(p.guests) || 2;
+    if (guests < 1 || guests > 4) return { ok: false, error: '투숙 인원은 1~4인까지 선택할 수 있습니다.', code: 'guests' };
+    if (guests < rt.min || guests > rt.max) return { ok: false, error: rt.name + '은(는) ' + rt.min + '~' + rt.max + '인 객실입니다.', code: 'guests' };
+
+    var junior = rt.group === 'junior';
+    if (p.couponUsed) {
+      var cno = String(p.couponNo || '').trim().toUpperCase();
+      if (!/^CU[0-9]{7}$/.test(cno)) return { ok: false, error: '쿠폰번호를 정확히 입력해 주세요. (예: CU2600000)', code: 'coupon' };
+    }
+
+    if (p.extraRooms) {
+      var cnt = Number(p.extraRooms);
+      if (cnt < 1 || cnt > 4) return { ok: false, error: '추가 객실 수는 1~4실까지 선택할 수 있습니다.', code: 'extra' };
+      var ext = roomById(p.extraRoomType);
+      if (!ext) return { ok: false, error: '추가 객실 타입을 선택해 주세요.', code: 'extra' };
+      if (allow.indexOf(ext.id) < 0) return { ok: false, error: '추가 객실로 신청할 수 없는 타입입니다.', code: 'extra' };
+    }
+
+    if (!p.consent) return { ok: false, error: '개인정보 수집·이용 및 예약 이용에 동의해 주세요.', code: 'consent' };
+
+    return { ok: true, nights: nights, junior: junior, allow: allow, policy: policy, surcharge: surcharge, voucherTypes: voucherTypes };
+  }
+
+  /* ---------------- 원격 API (Apps Script) ---------------- */
+  function remoteCall(action, payload) {
+    var body = JSON.stringify({ action: action, payload: payload || {} });
+    var url = CONFIG.APPS_SCRIPT_URL;
+    function jsonp() {
+      return new Promise(function (resolve, reject) {
+        var cb = 'hwcb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+        var script = document.createElement('script');
+        var timer = setTimeout(function () { cleanup(); reject(new Error('응답 시간이 초과되었습니다.')); }, CONFIG.REQUEST_TIMEOUT);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cb] = function (res) { cleanup(); resolve(res); };
+        var params = ['action=' + encodeURIComponent(action), 'callback=' + cb];
+        Object.keys(payload || {}).forEach(function (k) {
+          var v = payload[k];
+          if (v === undefined || v === null) return;
+          params.push(encodeURIComponent(k) + '=' + encodeURIComponent(Array.isArray(v) ? v.join(',') : v));
+        });
+        script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + params.join('&');
+        script.onerror = function () { cleanup(); reject(new Error('연결에 실패했습니다.')); };
+        document.head.appendChild(script);
+      });
+    }
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body, redirect: 'follow'
+    }).then(function (r) { return r.json(); }).catch(function () { return jsonp(); });
+  }
+
+  function api(action, payload) {
+    if (isDemo) {
+      return new Promise(function (resolve) {
+        setTimeout(function () { resolve(demoApi(action, payload)); }, 160);
+      });
+    }
+    return remoteCall(action, payload).then(function (res) {
+      if (!res || typeof res !== 'object') return { ok: false, error: '서버 응답을 확인할 수 없습니다.' };
+      return res;
+    }).catch(function (e) {
+      return { ok: false, error: (e && e.message) || '서버에 연결할 수 없습니다.' };
+    });
+  }
+
+  /* ---------------- 탭 ---------------- */
+  function switchTab(name) {
+    $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === name ? 'true' : 'false'); });
+    ['book', 'lookup', 'admin'].forEach(function (n) {
+      var panel = $('#panel-' + n);
+      if (panel) panel.hidden = n !== name;
+      var tab = $('#tab-' + n);
+      if (tab) tab.setAttribute('aria-selected', n === name ? 'true' : 'false');
+    });
+  }
+  $$('.tab').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); }); });
+  $$('[data-go-tab]').forEach(function (a) { a.addEventListener('click', function () { switchTab(a.getAttribute('data-go-tab')); }); });
+
+  if (isDemo) $('#demoPill').hidden = false;
+
+  /* ---------------- 예약 위자드 ---------------- */
+  var wz = { type: null, verified: null, allow: [], vouchers: [], roomId: null };
+
+  function setStep(n) {
+    $$('.wstep').forEach(function (el) { el.hidden = Number(el.getAttribute('data-step')) !== n; });
+    $$('#stepBar li').forEach(function (li) {
+      var d = Number(li.getAttribute('data-dot'));
+      li.classList.toggle('is-on', d === Math.min(n, 3));
+      li.classList.toggle('is-done', d < n);
+    });
+    var bar = $('#stepBar');
+    if (bar) {
+      var top = bar.getBoundingClientRect().top + window.scrollY - 90;
+      if (Math.abs(window.scrollY - top) > 160) window.scrollTo({ top: top, behavior: 'smooth' });
+    }
+  }
+
+  /* 바우처 입력 줄 */
+  function renderVoucherInputs() {
+    var box = $('#voucherInputs');
+    if (!box) return;
+    var count = wz.vouchers.length || 1;
+    var html = '';
+    for (var i = 0; i < count; i++) {
+      var tag = i === 0 ? '본인' : '추가 ' + i;
+      var val = wz.vouchers[i] ? wz.vouchers[i].value : '';
+      html += '<div class="voucher-row">' +
+        '<span class="v-tag">' + tag + '</span>' +
+        '<input class="input" data-voucher="' + i + '" type="text" autocomplete="off" placeholder="바우처 일련번호 (W260000)" value="' + esc(val) + '">' +
+        (i > 0 ? '<button type="button" class="v-del" data-vdel="' + i + '" aria-label="추가 바우처 삭제">×</button>' : '') +
+        '</div>';
+    }
+    box.innerHTML = html;
+    $$('#voucherInputs [data-voucher]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var idx = Number(inp.getAttribute('data-voucher'));
+        wz.vouchers[idx] = { value: inp.value };
+      });
+    });
+    $$('#voucherInputs [data-vdel]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-vdel'));
+        var vals = $$('#voucherInputs [data-voucher]').map(function (i) { return i.value; });
+        vals.splice(idx, 1);
+        wz.vouchers = vals.map(function (v) { return { value: v }; });
+        renderVoucherInputs();
+      });
+    });
+    var addBtn = $('#addVoucher');
+    if (addBtn) addBtn.style.display = count >= 3 ? 'none' : 'inline-flex';
+  }
+
+  $$('.type-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      wz.type = card.getAttribute('data-type');
+      $('#voucherFields').hidden = wz.type !== 'voucher';
+      $('#memberFields').hidden = wz.type !== 'member';
+      $('#verifyErr').classList.remove('show');
+      $('#verifyForm').reset();
+      wz.vouchers = [{ value: '' }];
+      renderVoucherInputs();
+      $('#guestHint').innerHTML = '실제 투숙객이 예약자와 다른 경우, 다음 단계의 요청사항에 투숙객 성함을 기입해 주세요.';
+      $('#verifyHint').textContent = wz.type === 'voucher'
+        ? '데모 확인용 바우처: W260000·W260001(일반) · W260002·W260004(VIP) · 사용 완료 예시 W260003'
+        : '데모 확인용 회원: OS1106 김정동 · OS1107 이선우 · OS1108 박하늘 — 회원번호·이름·연락처까지 일치해야 합니다.';
+      setStep(2);
+    });
+  });
+
+  $('#backToType').addEventListener('click', function () { wz.type = null; setStep(1); });
+
+  $('#addVoucher').addEventListener('click', function () {
+    if (wz.vouchers.length >= 3) return;
+    var vals = $$('#voucherInputs [data-voucher]').map(function (i) { return i.value; });
+    vals.push('');
+    wz.vouchers = vals.map(function (v) { return { value: v }; });
+    renderVoucherInputs();
+    var last = $$('#voucherInputs [data-voucher]').pop();
+    if (last) last.focus();
+  });
+
+  function showErr(el, msg) { el.textContent = msg; el.classList.add('show'); }
+
+  $('#verifyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('#verifyErr');
+    err.classList.remove('show');
+    var name = $('#vName').value.trim();
+    var phone = $('#vPhone').value.trim();
+    var email = $('#vEmail').value.trim();
+    if (!name) return showErr(err, '예약자 이름을 입력해 주세요.');
+    if (digits(phone).length < 9) return showErr(err, '연락처를 정확히 입력해 주세요.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr(err, '이메일 형식을 확인해 주세요.');
+
+    var btn = $('#verifyBtn');
+    var action, payload;
+    if (wz.type === 'voucher') {
+      var nos = $$('#voucherInputs [data-voucher]').map(function (i) { return i.value.trim(); }).filter(Boolean);
+      if (!nos.length) return showErr(err, '바우처 일련번호를 입력해 주세요.');
+      action = 'verifyVouchers';
+      payload = { voucherNos: nos };
+    } else {
+      var mno = $('#memberNo').value.trim();
+      if (!mno) return showErr(err, '회원번호를 입력해 주세요.');
+      action = 'verifyMember';
+      payload = { memberNo: mno, name: name, phone: phone };
+    }
+    btn.disabled = true; btn.textContent = '확인 중…';
+    api(action, payload).then(function (res) {
+      btn.disabled = false; btn.textContent = '본인 확인';
+      if (!res.ok) return showErr(err, res.error || '확인에 실패했습니다.');
+      wz.verified = res.data;
+      wz.verified.name = name;
+      wz.verified.phone = phone;
+      wz.verified.email = email;
+      openStep3();
+    });
+  });
+
+  function openStep3() {
+    var d = wz.verified;
+    var chips = [];
+    var allow = d.rooms || ALL_ROOM_IDS.slice();
+    wz.allow = allow;
+
+    if (wz.type === 'voucher') {
+      $('#verifiedTitle').textContent = d.vouchers[0].ownerName + ' 님의 바우처가 확인되었습니다';
+      $('#verifiedSub').textContent = '숙박 바우처 ' + d.vouchers.length + '매 · 예약자 ' + d.name;
+      d.vouchers.forEach(function (v) {
+        chips.push('<span class="chip ' + (v.type === 'VIP 바우처' ? 'gold' : '') + '">' + esc(v.no) + ' · ' + esc(v.type) + '</span>');
+      });
+      chips.push('<span class="chip">등록 바우처 ' + d.vouchers.length + '매</span>');
+    } else {
+      $('#verifiedTitle').textContent = d.name + ' 님, 확인되었습니다';
+      $('#verifiedSub').textContent = '회원번호 ' + d.memberNo + ' · 오너쉽 회원' + (d.roomOwned ? ' · 소유호실 ' + d.roomOwned : '');
+      chips.push('<span class="chip gold">오너쉽 회원</span>');
+      if (d.roomOwned) chips.push('<span class="chip">소유호실 ' + esc(d.roomOwned) + '</span>');
+      if (d.usageText) chips.push('<span class="chip info">' + esc(d.usageText) + '</span>');
+    }
+    $('#verifiedChips').innerHTML = chips.join('');
+
+    /* 날짜·박수·인원 */
+    var today = todayISO();
+    $('#desiredDate').min = today;
+    $('#desiredDate').value = '';
+    $('#guests').innerHTML = [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + n + '인</option>'; }).join('');
+    $('#dateHint').textContent = '투숙희망일을 선택하시면 시즌 정책에 따라 최대 박수와 바우처 사용 가능 여부를 안내해 드립니다.';
+    $('#voucherNotice').hidden = true;
+    $('#requests').value = '';
+    $('#consent').checked = false;
+    $('#consent').closest('.check').classList.remove('on');
+    $('#bookErr').classList.remove('show');
+    $('#consentErr').classList.remove('show');
+    $('#roomErr').classList.remove('show');
+    $('#couponErr').classList.remove('show');
+    $('#extraToggle').checked = false;
+    $('#extraBox').hidden = true;
+    wz.roomId = null;
+    refreshNights();
+
+    $('#desiredDate').onchange = function () { refreshNights(); syncSummary(); };
+    $('#nights').onchange = syncSummary;
+    $('#guests').onchange = function () { renderRooms(); syncSummary(); };
+
+    $('#roomLimitHint').textContent = (wz.type === 'voucher' ? '바우처 등급' : '오너쉽 회원') + ' 신청 가능 객실';
+    renderRooms();
+    $('#couponBox').hidden = true;
+    var noUse = document.querySelector('input[name="couponUse"][value="no"]');
+    if (noUse) noUse.checked = true;
+    $('#couponNo').value = '';
+    $('#couponErr').classList.remove('show');
+    $('#bookSummary').innerHTML = '<p style="color:var(--ink-3);font-size:.82rem">일정과 객실을 선택하시면 신청 내역이 정리됩니다.</p>';
+    setStep(3);
+  }
+
+  /* 날짜에 따른 박수 옵션 + 정책 안내 + 바우처 안내 */
+  function refreshNights() {
+    var date = $('#desiredDate').value;
+    var sel = $('#nights');
+    var cur = Number(sel.value) || 1;
+    var maxOpt = date ? dayPolicy(date).maxNights : 4;
+    var html = '';
+    for (var i = 1; i <= maxOpt; i++) {
+      html += '<option value="' + i + '"' + (i === Math.min(cur, maxOpt) ? ' selected' : '') + '>' + i + '박</option>';
+    }
+    sel.innerHTML = html;
+
+    var hint = '';
+    if (date) {
+      var p = dayPolicy(date);
+      var nights = Number(sel.value) || 1;
+      hint = '체크인 ' + fmtDate(date) + ' → 체크아웃 ' + fmtDate(addDaysISO(date, nights)) + ' (' + nights + '박) · ' +
+        p.label + ' · 최대 ' + p.maxNights + '박 (' + p.year + '년 정책)';
+    } else {
+      hint = '투숙희망일을 선택하시면 최대 박수를 안내해 드립니다. (2026년: 주중·주말연휴 2박, 성수기 1박 / 2027년부터 5박)';
+    }
+    $('#dateHint').textContent = hint;
+    updateVoucherNotice();
+  }
+
+  /* 일반/VIP 바우처 날짜 조건 안내 */
+  function updateVoucherNotice() {
+    var box = $('#voucherNotice');
+    if (wz.type !== 'voucher' || !wz.verified || !$('#desiredDate').value) { box.hidden = true; return; }
+    var date = $('#desiredDate').value;
+    var lines = [], blocked = false, surcharge = 0;
+    wz.verified.vouchers.forEach(function (v) {
+      var r = voucherRule(v.type, date);
+      if (!r.ok) { blocked = true; lines.push('<b>' + esc(v.no) + ' (' + esc(v.type) + ')</b> — ' + esc(r.reason)); }
+      else if (r.surchargePer) { surcharge += r.surchargePer; lines.push('<b>' + esc(v.no) + ' (' + esc(v.type) + ')</b> — 주말·연휴 사용으로 1매당 ' + money(r.surchargePer) + ' 추가'); }
+    });
+    if (!lines.length && !blocked) {
+      var p = dayPolicy(date);
+      box.innerHTML = p.key === 'peak' ? '<b>' + esc(p.label) + '</b> — VIP바우처는 12/31을 제외하고 성수기에도 사용할 수 있습니다.' : '<b>' + esc(p.label) + '</b> — 선택하신 날짜에는 추가금 없이 사용할 수 있습니다.';
+      box.hidden = false;
+      return;
+    }
+    if (surcharge) lines.push('<b>연휴 추가금 합계 ' + money(surcharge) + '</b> (예약 확정 전 안내)');
+    box.innerHTML = lines.join('<br>');
+    box.hidden = false;
+  }
+
+  function renderRooms() {
+    var guests = Number($('#guests').value) || 2;
+    var list = wz.allow.map(roomById).filter(function (r) { return r && guests >= r.min && guests <= r.max; });
+    if (!list.length) {
+      $('#roomOpts').innerHTML = '<p class="empty-hint">' + guests + '인으로 신청 가능한 객실이 없습니다. 인원을 변경하시거나 호텔(0507-1457-9911)로 문의해 주세요.</p>';
+      wz.roomId = null;
+      $('#couponBox').hidden = true;
+      return;
+    }
+    $('#roomOpts').innerHTML = list.map(function (r) {
+      return '<button type="button" class="room-opt" data-room="' + r.id + '" aria-pressed="' + (wz.roomId === r.id ? 'true' : 'false') + '">' +
+        '<img src="' + r.img + '" alt="' + esc(r.name) + '">' +
+        '<span class="ro-tick">✓</span>' +
+        '<span class="ro-body"><h5>' + esc(r.name) + '</h5><p>' + esc(r.beds) + ' · ' + r.min + '~' + r.max + '인</p></span>' +
+        '</button>';
+    }).join('');
+    $$('#roomOpts .room-opt').forEach(function (b) {
+      b.addEventListener('click', function () { selectRoom(b.getAttribute('data-room')); });
+    });
+    if (wz.roomId && !list.some(function (r) { return r.id === wz.roomId; })) {
+      wz.roomId = null;
+      $('#couponBox').hidden = true;
+    }
+  }
+
+  function selectRoom(id) {
+    wz.roomId = id;
+    $$('#roomOpts .room-opt').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room') === id ? 'true' : 'false'); });
+    $('#roomErr').classList.remove('show');
+    updateCouponBox();
+    syncSummary();
+  }
+
+  /* 객실 타입에 따른 조건부 쿠폰 메뉴 (Tally 의도: 주니어 스위트 계열 선택 시에만 노출) */
+  function updateCouponBox() {
+    var rt = roomById(wz.roomId);
+    var box = $('#couponBox');
+    if (!rt || rt.group !== 'junior') {
+      box.hidden = true;
+      var noRadio = document.querySelector('input[name="couponUse"][value="no"]');
+      if (noRadio) noRadio.checked = true;
+      $('#couponNo').value = '';
+      $('#couponErr').classList.remove('show');
+      return;
+    }
+    box.hidden = false;
+    $('#couponLabel').textContent = '주니어 스위트 업그레이드 쿠폰 사용 여부';
+    var use = document.querySelector('input[name="couponUse"]:checked');
+    var using = use && use.value === 'yes';
+    $('#couponNoWrap').hidden = !using;
+    $('#couponNo').placeholder = '예: CU2600000';
+    $('#juniorNotice').hidden = !(rt.id === 'juniorSuiteOcean' && using);
+    if (!using) { $('#couponNo').value = ''; $('#couponErr').classList.remove('show'); }
+    box.dataset.kind = 'junior';
+  }
+
+  function updateExtraCouponBox() {
+    var on = $('#extraToggle').checked;
+    var exRt = roomById($('#extraType').value);
+    var box = $('#extraCouponBox');
+    if (!on || !exRt || exRt.group !== 'junior') {
+      box.hidden = true;
+      var noR = document.querySelector('input[name="extraCouponUse"][value="no"]');
+      if (noR) noR.checked = true;
+      $('#extraCouponNo').value = '';
+      return;
+    }
+    box.hidden = false;
+    var use = document.querySelector('input[name="extraCouponUse"]:checked');
+    var using = use && use.value === 'yes';
+    $('#extraCouponNoWrap').hidden = !using;
+    $('#extraJuniorNotice').hidden = !(exRt.id === 'juniorSuiteOcean' && using);
+    if (!using) $('#extraCouponNo').value = '';
+  }
+
+  $$('input[name="couponUse"]').forEach(function (r) {
+    r.addEventListener('change', function () { updateCouponBox(); syncSummary(); });
+  });
+  $$('input[name="extraCouponUse"]').forEach(function (r) {
+    r.addEventListener('change', function () { updateExtraCouponBox(); syncSummary(); });
+  });
+  $('#couponNo').addEventListener('input', function () { $('#couponErr').classList.remove('show'); });
+
+  /* 추가 객실 */
+  $('#extraToggle').addEventListener('change', function () {
+    var on = this.checked;
+    $('#extraBox').hidden = !on;
+    this.closest('.check').classList.toggle('on', on);
+    if (on) {
+      $('#extraCount').innerHTML = [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '">' + n + '실</option>'; }).join('');
+      var opts = ALL_ROOM_IDS.map(roomById).filter(function (r) { return !!r; });
+      $('#extraType').innerHTML = opts.map(function (r) { return '<option value="' + r.id + '"' + (r.id === wz.roomId ? ' selected' : '') + '>' + esc(r.name) + ' (' + r.min + '~' + r.max + '인)</option>'; }).join('');
+    }
+    updateExtraCouponBox();
+    syncSummary();
+  });
+  $('#extraCount').addEventListener('change', syncSummary);
+  $('#extraType').addEventListener('change', function () { updateExtraCouponBox(); syncSummary(); });
+
+  $('#consent').addEventListener('change', function () {
+    this.closest('.check').classList.toggle('on', this.checked);
+    if (this.checked) $('#consentErr').classList.remove('show');
+  });
+
+  function selectedCoupon() {
+    var use = document.querySelector('input[name="couponUse"]:checked');
+    return !!use && use.value === 'yes';
+  }
+
+  function syncSummary() {
+    var box = $('#bookSummary');
+    var date = $('#desiredDate').value;
+    var nights = Number($('#nights').value) || 1;
+    var rt = roomById(wz.roomId);
+    var rows = [];
+    rows.push(['예약 유형', wz.type === 'voucher' ? '숙박 바우처' : '멤버십 회원']);
+    if (wz.type === 'voucher' && wz.verified) {
+      rows.push(['바우처', wz.verified.vouchers.map(function (v) { return v.no + '(' + v.type + ')'; }).join(', ')]);
+    }
+    rows.push(['투숙희망일', date ? fmtDate(date) : '선택 전']);
+    rows.push(['박수·체크아웃', date ? nights + '박 · ' + fmtDate(addDaysISO(date, nights)) : nights + '박']);
+    rows.push(['인원', ($('#guests').value || '2') + '인']);
+    rows.push(['객실 타입', rt ? rt.name : '선택 전']);
+    if (rt) {
+      var junior = rt.group === 'junior';
+      if (selectedCoupon()) {
+        rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
+        if (rt.id === 'juniorSuiteOcean') rows.push(['뷰차지', money(30000) + ' 추가']);
+      } else {
+        rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', '미사용']);
+      }
+    }
+    if (wz.type === 'voucher' && wz.verified && date) {
+      var sur = 0;
+      wz.verified.vouchers.forEach(function (v) { var r = voucherRule(v.type, date); if (r.ok) sur += r.surchargePer; });
+      if (sur) rows.push(['연휴 추가금', money(sur)]);
+    }
+    if ($('#extraToggle').checked) {
+      rows.push(['추가 객실', ($('#extraCount').value || '1') + '실 · ' + (roomName($('#extraType').value) || '—')]);
+    }
+    box.innerHTML = '<dl>' + rows.map(function (r) {
+      return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
+    }).join('') + '</dl>';
+    if (date) {
+      var p = dayPolicy(date);
+      $('#dateHint').textContent = '체크인 ' + fmtDate(date) + ' → 체크아웃 ' + fmtDate(addDaysISO(date, nights)) + ' (' + nights + '박) · ' + p.label + ' · 최대 ' + p.maxNights + '박 (' + p.year + '년 정책)';
+    }
+  }
+
+  $('#bookForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('#bookErr');
+    err.classList.remove('show');
+    $('#roomErr').classList.remove('show');
+    $('#consentErr').classList.remove('show');
+    $('#couponErr').classList.remove('show');
+
+    if (!wz.roomId) { $('#roomErr').textContent = '객실 타입을 선택해 주세요.'; $('#roomErr').classList.add('show'); return; }
+    if (!Date.parse($('#desiredDate').value)) return showErr(err, '투숙희망일을 선택해 주세요.');
+
+    var payload = {
+      type: wz.type,
+      credential: wz.type === 'voucher' ? wz.verified.vouchers[0].no : wz.verified.memberNo,
+      vouchers: wz.type === 'voucher' ? wz.verified.vouchers.map(function (v) { return v.no; }) : [],
+      name: wz.verified.name, phone: wz.verified.phone, email: wz.verified.email || '',
+      desiredDate: $('#desiredDate').value,
+      nights: Number($('#nights').value) || 1,
+      guests: Number($('#guests').value) || 2,
+      roomId: wz.roomId,
+      couponUsed: selectedCoupon(),
+      couponNo: selectedCoupon() ? $('#couponNo').value.trim().toUpperCase() : '',
+      extraRooms: $('#extraToggle').checked ? Number($('#extraCount').value) || 1 : 0,
+      extraRoomType: $('#extraToggle').checked ? $('#extraType').value : '',
+      requests: $('#requests').value.trim(),
+      consent: $('#consent').checked
+    };
+
+    var local = validateBooking(payload, wz.verified);
+    if (!local.ok) {
+      if (local.code === 'room') { $('#roomErr').textContent = local.error; $('#roomErr').classList.add('show'); }
+      if (local.code === 'coupon') { $('#couponErr').textContent = local.error; $('#couponErr').classList.add('show'); }
+      if (local.code === 'consent') { $('#consentErr').textContent = local.error; $('#consentErr').classList.add('show'); }
+      return showErr(err, local.error);
+    }
+
+    var btn = $('#submitBtn');
+    btn.disabled = true; btn.textContent = '접수 중…';
+
+    function submitNow() {
+      api('createBooking', payload).then(function (res) {
+        btn.disabled = false; btn.textContent = '예약 신청 접수';
+        if (!res.ok) {
+          if (res.code === 'coupon') { $('#couponErr').textContent = res.error; $('#couponErr').classList.add('show'); }
+          return showErr(err, res.error || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+        showDone(res.data.booking);
+      });
+    }
+
+    if (payload.couponUsed) {
+      api('verifyCoupon', { couponNo: payload.couponNo, kind: local.junior ? 'junior' : 'upgrade' }).then(function (res) {
+        if (!res.ok) {
+          btn.disabled = false; btn.textContent = '예약 신청 접수';
+          $('#couponErr').textContent = res.error;
+          $('#couponErr').classList.add('show');
+          return;
+        }
+        submitNow();
+      });
+    } else {
+      submitNow();
+    }
+  });
+
+  function bookingRows(b) {
+    var rows = [];
+    rows.push(['예약자', b.name + ' · ' + b.phone + (b.email ? ' · ' + b.email : '')]);
+    rows.push(['유형', typeLabel(b.type) + (b.type === 'voucher' && b.vouchers && b.vouchers.length ? ' · ' + b.vouchers.join(', ') : '')]);
+    if (b.voucherTypes && b.voucherTypes.length) rows.push(['바우처 등급', b.voucherTypes.join(', ')]);
+    rows.push(['일정', fmtDate(b.desiredDate) + ' ~ ' + fmtDate(b.checkout) + ' · ' + b.nights + '박']);
+    rows.push(['인원', b.guests + '인']);
+    rows.push(['객실', b.roomName]);
+    if (b.couponUsed) {
+      rows.push([b.couponKind === 'junior' ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', (b.couponNo || '—') + ' 사용']);
+      if (b.viewCharge) rows.push(['뷰차지', money(b.viewCharge) + ' 추가']);
+    }
+    if (b.holidaySurcharge) rows.push(['연휴 추가금', money(b.holidaySurcharge)]);
+    if (b.extraRooms) rows.push(['추가 객실', b.extraRooms + '실 · ' + (b.extraRoomName || b.extraRoomType)]);
+    if (b.requests) rows.push(['요청사항', b.requests]);
+    return rows;
+  }
+
+  function showDone(b) {
+    $('#doneId').textContent = b.id;
+    $('#doneNote').textContent = (isDemo ? '데모 모드에서는 이 브라우저에 저장됩니다. ' : '') + '접수일시 ' + fmtDateTime(b.createdAt);
+    $('#doneSummary').innerHTML = '<dl>' + bookingRows(b).map(function (r) {
+      return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
+    }).join('') + '<dt>상태</dt><dd><span class="badge wait">접수대기</span></dd></dl>';
+    setStep(4);
+  }
+
+  $('#newBooking').addEventListener('click', function () {
+    wz = { type: null, verified: null, allow: [], vouchers: [], roomId: null };
+    setStep(1);
+  });
+
+  $('#goLookup').addEventListener('click', function () {
+    var id = $('#doneId').textContent;
+    switchTab('lookup');
+    setLookupMode('id');
+    $('#lkNo').value = id;
+    $('#lkPhone2').value = wz.verified ? (wz.verified.phone || '') : '';
+    $('#lookupForm').dispatchEvent(new Event('submit'));
+  });
+
+  /* ---------------- 예약 현황 조회 ---------------- */
+  var lookupMode = 'person';
+  function setLookupMode(m) {
+    lookupMode = m;
+    $$('[data-lk]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lk') === m ? 'true' : 'false'); });
+    $('#lkPerson').hidden = m !== 'person';
+    $('#lkId').hidden = m !== 'id';
+    $('#lookupErr').classList.remove('show');
+  }
+  $$('[data-lk]').forEach(function (b) { b.addEventListener('click', function () { setLookupMode(b.getAttribute('data-lk')); }); });
+
+  $('#lookupForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('#lookupErr');
+    err.classList.remove('show');
+    var payload;
+    if (lookupMode === 'person') {
+      var name = $('#lkName').value.trim();
+      var phone = $('#lkPhone').value.trim();
+      if (!name) return showErr(err, '예약자 이름을 입력해 주세요.');
+      if (digits(phone).length < 9) return showErr(err, '연락처를 정확히 입력해 주세요.');
+      payload = { name: name, phone: phone };
+    } else {
+      var id = $('#lkNo').value.trim();
+      if (!id) return showErr(err, '접수번호를 입력해 주세요.');
+      payload = { bookingId: id, phone: $('#lkPhone2').value.trim() };
+    }
+    var btn = $('#lookupBtn');
+    btn.disabled = true; btn.textContent = '조회 중…';
+    $('#lookupList').innerHTML = '';
+    api('lookup', payload).then(function (res) {
+      btn.disabled = false; btn.textContent = '예약 내역 조회';
+      if (!res.ok) return showErr(err, res.error || '조회에 실패했습니다.');
+      renderLookup(res.data.bookings);
+    });
+  });
+
+  function statusTimeline(status) {
+    if (status === '취소' || status === '반려') {
+      return '<div class="timeline"><span class="tl done"><span class="dot"></span>접수</span><span class="bar"></span>' +
+        '<span class="tl" style="color:var(--bad)"><span class="dot" style="background:var(--bad)"></span>' + esc(status) + '</span></div>';
+    }
+    var steps = ['접수대기', '예약확정'];
+    var idx = steps.indexOf(status);
+    if (idx < 0) idx = 0;
+    return '<div class="timeline">' + steps.map(function (s, i) {
+      var cls = i < idx ? 'done' : (i === idx ? 'now' : '');
+      return (i ? '<span class="bar"></span>' : '') + '<span class="tl ' + cls + '"><span class="dot"></span>' + esc(s) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function renderLookup(list) {
+    $('#lookupList').innerHTML = list.map(function (b) {
+      var note = '';
+      if ((b.status === '취소' || b.status === '반려') && b.memo) note = '<div class="lk-note"><b>호텔 안내</b> · ' + esc(b.memo) + '</div>';
+      return '<article class="lk">' +
+        '<div class="lk-top">' +
+          '<div><div class="lk-id">' + esc(b.id) + '</div><div class="adm-sum" style="text-align:left">' + esc(typeLabel(b.type)) + ' · 접수 ' + fmtDateTime(b.createdAt) + '</div></div>' +
+          '<span class="badge ' + statusClass(b.status) + '">' + esc(b.status) + '</span>' +
+        '</div>' +
+        '<div class="lk-grid">' +
+          '<div><b>객실</b><br>' + esc(b.roomName) + '</div>' +
+          '<div><b>일정</b><br>' + fmtDate(b.desiredDate) + ' ~ ' + fmtDate(b.checkout) + ' · ' + b.nights + '박</div>' +
+          '<div><b>인원</b><br>' + b.guests + '인</div>' +
+          (b.couponUsed ? '<div><b>쿠폰</b><br>' + esc(b.couponNo || '사용') + (b.viewCharge ? ' · 뷰차지 ' + money(b.viewCharge) : '') + '</div>' : '') +
+          (b.holidaySurcharge ? '<div><b>연휴 추가금</b><br>' + money(b.holidaySurcharge) + '</div>' : '') +
+          (b.extraRooms ? '<div><b>추가 객실</b><br>' + b.extraRooms + '실 · ' + esc(b.extraRoomName || b.extraRoomType) + '</div>' : '') +
+          (b.vouchers && b.vouchers.length ? '<div><b>바우처</b><br>' + esc(b.vouchers.join(', ')) + '</b></div>' : '') +
+        '</div>' +
+        (b.requests ? '<div class="lk-note"><b>요청사항</b> · ' + esc(b.requests) + '</div>' : '') +
+        note + statusTimeline(b.status) + '</article>';
+    }).join('') || '<p class="empty-hint">조회 결과가 없습니다.</p>';
+  }
+
+  /* ---------------- 관리자 ---------------- */
+  var adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {} };
+
+  function storedPin() { try { return sessionStorage.getItem('hw.admin.pin') || ''; } catch (e) { return ''; } }
+  function setStoredPin(v) { try { if (v) sessionStorage.setItem('hw.admin.pin', v); else sessionStorage.removeItem('hw.admin.pin'); } catch (e) {} }
+
+  $('#pinForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pin = $('#pinInput').value.trim();
+    var err = $('#pinErr');
+    err.classList.remove('show');
+    if (!pin) return showErr(err, '비밀번호를 입력해 주세요.');
+    loadAdmin(pin, true);
+  });
+
+  function loadAdmin(pin, fromGate) {
+    var btn = fromGate ? $('#pinForm button[type=submit]') : $('#refreshBtn');
+    if (btn) btn.disabled = true;
+    api('adminList', { pin: pin }).then(function (res) {
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        if (fromGate) showErr($('#pinErr'), res.error || '로그인에 실패했습니다.');
+        else toast(res.error || '불러오지 못했습니다.', true);
+        return;
+      }
+      adm.data = res.data;
+      adm.pin = pin;
+      setStoredPin(pin);
+      $('#adminGate').hidden = true;
+      $('#adminDash').hidden = false;
+      $('#adminUpdated').textContent = '· ' + fmtDateTime(new Date().toISOString()) + ' 기준';
+      renderStats(); renderBookings(); renderMembers(); renderVouchers(); renderCoupons();
+      if (fromGate) toast('관리자로 들어왔습니다.');
+    });
+  }
+
+  function renderStats() {
+    var bs = (adm.data && adm.data.bookings) || [];
+    var c = { all: bs.length, wait: 0, confirm: 0, cancel: 0 };
+    bs.forEach(function (b) {
+      if (b.status === '예약확정') c.confirm++;
+      else if (b.status === '취소' || b.status === '반려') c.cancel++;
+      else c.wait++;
+    });
+    $('#statRow').innerHTML =
+      '<div class="stat"><b>' + c.all + '</b><span>전체 예약</span></div>' +
+      '<div class="stat alert"><b>' + c.wait + '</b><span>접수대기</span></div>' +
+      '<div class="stat ok"><b>' + c.confirm + '</b><span>예약확정</span></div>' +
+      '<div class="stat"><b>' + c.cancel + '</b><span>취소</span></div>';
+  }
+
+  function filteredBookings() {
+    var bs = (adm.data && adm.data.bookings) || [];
+    var q = adm.q.trim().toLowerCase();
+    return bs.filter(function (b) {
+      if (adm.status !== 'all') {
+        if (adm.status === '취소' && (b.status === '취소' || b.status === '반려')) { /* 포함 */ }
+        else if (b.status !== adm.status) return false;
+      }
+      if (adm.type !== 'all' && b.type !== adm.type) return false;
+      if (!q) return true;
+      return [b.id, b.name, b.phone, b.email, b.roomName, b.credential, (b.vouchers || []).join(' '), b.requests, b.memo]
+        .join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderBookings() {
+    var list = filteredBookings();
+    if (!list.length) { $('#admList').innerHTML = '<p class="empty-hint">조건에 맞는 예약이 없습니다.</p>'; return; }
+    $('#admList').innerHTML = list.map(function (b) {
+      var open = !!adm.open[b.id];
+      return '<article class="adm" data-id="' + esc(b.id) + '">' +
+        '<div class="adm-top" data-toggle="' + esc(b.id) + '">' +
+          '<div><div class="adm-id">' + esc(b.id) + ' <span class="badge ' + statusClass(b.status) + '">' + esc(b.status) + '</span></div>' +
+            '<div class="adm-who">' + esc(b.name) + ' · ' + esc(b.phone) + ' · ' + esc(typeLabel(b.type)) + '</div></div>' +
+          '<div class="adm-sum">' + esc(b.roomName) + '<br>' + fmtDate(b.desiredDate) + ' ~ ' + fmtDate(b.checkout) + ' · ' + b.nights + '박</div>' +
+        '</div>' +
+        '<div class="adm-body"' + (open ? '' : ' hidden') + '>' +
+          '<dl class="adm-grid">' +
+            '<div><dt>유형 / 인증</dt><dd>' + esc(typeLabel(b.type)) + ' · ' + esc(b.credential) + '</dd></div>' +
+            '<div><dt>바우처</dt><dd>' + ((b.vouchers && b.vouchers.length) ? esc(b.vouchers.join(', ')) + (b.voucherTypes && b.voucherTypes.length ? '<br><span style="font-weight:400;color:var(--ink-3)">' + esc(b.voucherTypes.join(', ')) + '</span>' : '') : '—') + '</dd></div>' +
+            '<div><dt>이메일</dt><dd>' + (b.email ? esc(b.email) : '—') + '</dd></div>' +
+            '<div><dt>인원</dt><dd>' + b.guests + '인</dd></div>' +
+            '<div><dt>쿠폰</dt><dd>' + (b.couponUsed ? esc((b.couponKind === 'junior' ? '주니어 스위트 업그레이드' : '업그레이드') + ' · ' + (b.couponNo || '—')) + (b.viewCharge ? ' · 뷰차지 ' + money(b.viewCharge) : '') : '—') + '</dd></div>' +
+            '<div><dt>연휴 추가금</dt><dd>' + (b.holidaySurcharge ? money(b.holidaySurcharge) : '—') + '</dd></div>' +
+            '<div><dt>추가 객실</dt><dd>' + (b.extraRooms ? b.extraRooms + '실 · ' + esc(b.extraRoomName || b.extraRoomType) : '—') + '</dd></div>' +
+            '<div><dt>접수일시</dt><dd>' + fmtDateTime(b.createdAt) + '</dd></div>' +
+            '<div><dt>최근 변경</dt><dd>' + (b.updatedAt ? fmtDateTime(b.updatedAt) : '—') + '</dd></div>' +
+            '<div style="grid-column:1/-1"><dt>요청사항</dt><dd>' + (b.requests ? esc(b.requests) : '—') + '</dd></div>' +
+          '</dl>' +
+          '<div class="adm-edit">' +
+            '<div class="field"><label>상태 변경</label>' +
+              '<select class="select" data-status="' + esc(b.id) + '">' +
+                ['접수대기', '예약확정', '취소'].map(function (s) {
+                  return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + s + '</option>';
+                }).join('') +
+              '</select></div>' +
+            '<div class="field"><label>관리자 메모 <span class="hint">취소 시 고객에게 안내됩니다</span></label>' +
+              '<input class="input" data-memo="' + esc(b.id) + '" value="' + esc(b.memo || '') + '" placeholder="예: 12/20 오션뷰 배정 완료"></div>' +
+            '<button class="btn btn-sm btn-dark" data-save="' + esc(b.id) + '">저장</button>' +
+          '</div>' +
+        '</div></article>';
+    }).join('');
+
+    $$('[data-toggle]').forEach(function (el) {
+      el.addEventListener('click', function () { var id = el.getAttribute('data-toggle'); adm.open[id] = !adm.open[id]; renderBookings(); });
+    });
+    $$('[data-save]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-save');
+        var status = $('[data-status="' + id + '"]').value;
+        var memo = $('[data-memo="' + id + '"]').value;
+        btn.disabled = true; btn.textContent = '저장 중…';
+        api('adminUpdate', { pin: adm.pin, id: id, status: status, memo: memo }).then(function (res) {
+          btn.disabled = false; btn.textContent = '저장';
+          if (!res.ok) return toast(res.error || '저장에 실패했습니다.', true);
+          var b = res.data.booking;
+          for (var i = 0; i < adm.data.bookings.length; i++) if (adm.data.bookings[i].id === b.id) adm.data.bookings[i] = b;
+          renderStats(); renderBookings(); renderVouchers(); renderCoupons();
+          toast(id + ' → ' + status + ' 로 변경했습니다.');
+        });
+      });
+    });
+  }
+
+  function renderMembers() {
+    var q = ($('#memQ').value || '').trim().toLowerCase();
+    var list = ((adm.data && adm.data.members) || []).filter(function (m) {
+      return !q || [m.no, m.name, m.phone, m.roomOwned, m.memo].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    $('#memBody').innerHTML = list.map(function (m) {
+      return '<tr><td class="id-chip">' + esc(m.no) + '</td><td>' + esc(m.name) + '</td><td>' + esc(m.phone) + '</td>' +
+        '<td>' + esc(m.roomOwned || '—') + '</td><td>' + esc(m.usageText || usageSummary(m.usage) || '—') + '</td><td>' + esc(m.memo || '—') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" style="color:var(--ink-3)">회원이 없습니다.</td></tr>';
+  }
+
+  function renderVouchers() {
+    var q = ($('#vqSearch').value || '').trim().toLowerCase();
+    var list = ((adm.data && adm.data.vouchers) || []).filter(function (v) {
+      return !q || [v.no, v.name, v.phone, v.type, v.until].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    $('#vqBody').innerHTML = list.map(function (v) {
+      return '<tr><td class="id-chip">' + esc(v.no) + '</td><td>' + esc(v.name) + '</td><td>' + esc(v.phone) + '</td>' +
+        '<td><span class="chip ' + (/VIP/.test(v.type) ? 'gold' : '') + '">' + esc(v.type) + '</span></td>' +
+        '<td><span class="chip ' + (v.used ? 'bad' : 'ok') + '">' + (v.used ? '사용완료' : '미사용') + '</span></td>' +
+        '<td>' + esc(v.until || '—') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" style="color:var(--ink-3)">바우처가 없습니다.</td></tr>';
+  }
+
+  function renderCoupons() {
+    var q = ($('#cpSearch').value || '').trim().toLowerCase();
+    var list = ((adm.data && adm.data.coupons) || []).filter(function (c) {
+      return !q || [c.no, c.name, c.type, c.until].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    $('#cpBody').innerHTML = list.map(function (c) {
+      return '<tr><td class="id-chip">' + esc(c.no) + '</td><td>' + esc(c.name) + '</td><td>' + esc(c.type) + '</td>' +
+        '<td><span class="chip ' + (c.used ? 'bad' : 'ok') + '">' + (c.used ? '사용완료' : '미사용') + '</span></td>' +
+        '<td>' + esc(c.until || '—') + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" style="color:var(--ink-3)">쿠폰이 없습니다.</td></tr>';
+  }
+
+  $('#admQ').addEventListener('input', function () { adm.q = this.value; renderBookings(); });
+  $('#admStatus').addEventListener('change', function () { adm.status = this.value; renderBookings(); });
+  $('#admType').addEventListener('change', function () { adm.type = this.value; renderBookings(); });
+  $('#memQ').addEventListener('input', renderMembers);
+  $('#vqSearch').addEventListener('input', renderVouchers);
+  $('#cpSearch').addEventListener('input', renderCoupons);
+  $$('[data-sub]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      adm.sub = b.getAttribute('data-sub');
+      $$('[data-sub]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $('#subBookings').hidden = adm.sub !== 'bookings';
+      $('#subMembers').hidden = adm.sub !== 'members';
+      $('#subVouchers').hidden = adm.sub !== 'vouchers';
+      $('#subCoupons').hidden = adm.sub !== 'coupons';
+    });
+  });
+  $('#refreshBtn').addEventListener('click', function () { if (adm.pin) loadAdmin(adm.pin, false); });
+  $('#logoutBtn').addEventListener('click', function () {
+    setStoredPin('');
+    adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {} };
+    $('#adminDash').hidden = true;
+    $('#adminGate').hidden = false;
+    $('#pinInput').value = '';
+    toast('로그아웃했습니다.');
+  });
+
+  $('#csvBtn').addEventListener('click', function () {
+    var list = filteredBookings();
+    if (!list.length) return toast('내보낼 예약이 없습니다.', true);
+    var head = ['접수번호', '접수일시', '유형', '회원번호', '바우처', '바우처등급', '예약자', '연락처', '이메일', '투숙희망일', '박수', '체크아웃', '인원', '객실타입', '쿠폰종류', '쿠폰번호', '뷰차지', '연휴추가금', '추가객실수', '추가객실타입', '요청사항', '상태', '관리자메모'];
+    function cell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+    var lines = [head.map(cell).join(',')];
+    list.forEach(function (b) {
+      lines.push([b.id, b.createdAt, typeLabel(b.type), b.credential, (b.vouchers || []).join(' / '), (b.voucherTypes || []).join(' / '),
+        b.name, b.phone, b.email, b.desiredDate, b.nights, b.checkout, b.guests, b.roomName,
+        b.couponUsed ? (b.couponKind === 'junior' ? '주니어 스위트 업그레이드' : '객실 업그레이드') : '',
+        b.couponNo, b.viewCharge || 0, b.holidaySurcharge || 0, b.extraRooms || 0, b.extraRoomName || '', b.requests, b.status, b.memo].map(cell).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'hotelwithus-bookings-' + todayISO().replace(/-/g, '') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast(list.length + '건을 CSV로 내려받았습니다.');
+  });
+
+  /* ---------------- 시작 ---------------- */
+  if (location.hash === '#admin') {
+    switchTab('admin');
+    var sp = storedPin();
+    if (sp) loadAdmin(sp, true);
+  }
+  if (location.hash === '#lookup') switchTab('lookup');
+  setStep(1);
+})();
+
+</script>
 </body>
 </html>

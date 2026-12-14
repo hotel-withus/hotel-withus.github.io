@@ -2634,8 +2634,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
                   return '<option value="' + s + '"' + (s === b.status ? ' selected' : '') + '>' + s + '</option>';
                 }).join('') +
               '</select></div>' +
-            '<div class="field"><label>관리자 메모 <span class="hint">취소 시 고객에게 안내됩니다</span></label>' +
-              '<input class="input" data-memo="' + esc(b.id) + '" value="' + esc(b.memo || '') + '" placeholder="예: 12/20 오션뷰 배정 완료"></div>' +
+            '<div class="field"><label>호텔 예약번호 / 메모 <span class="hint">호텔 번호(예: 26087780)를 적으시면 바우처 시트에 자동 기록</span></label>' +
+              '<input class="input" data-memo="' + esc(b.id) + '" value="' + esc(b.memo || '') + '" placeholder="예: 26087780 또는 12/20 오션뷰 배정"></div>' +
             '<button class="btn btn-sm btn-dark" data-save="' + esc(b.id) + '">저장</button>' +
           '</div>' +
         '</div></article>';

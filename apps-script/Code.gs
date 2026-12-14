@@ -513,10 +513,11 @@ function voucherFields_(t) {
     name: col_(t, ['구매자명', '고객명', '성명', '이름', '회원명'], 2),
     phone: col_(t, ['연락처', '휴대폰', '전화번호'], -1),
     type: col_(t, ['구분', '등급', '종류', '유형'], -1),
-    used: col_(t, ['회수일', '사용여부', '사용 여부', '사용'], 4),
+    confirmed: col_(t, ['확정일'], 4),
+    used: col_(t, ['회수일', '사용여부', '사용 여부', '사용'], 5),
     until: col_(t, ['유효기간', '만료일', '사용기한'], -1),
-    usedAt: col_(t, ['회수일', '사용일', '사용일자'], 4),
-    bookingId: col_(t, ['예약번호', '접수번호'], 5),
+    usedAt: col_(t, ['확정일', '회수일', '사용일', '사용일자'], 4),
+    bookingId: col_(t, ['예약번호'], 6),
     memo: col_(t, ['비고', '메모'], -1)
   };
 }
@@ -561,7 +562,7 @@ function voucherObjects_(t) {
     if (hk === '바우쳐번호' || hk === '바우처번호') {
       /* 각 가로 블록(일반/VIP/소유자)의 열 오프셋 계산 */
       var findRel = function (names, fallback) {
-        for (var k = 0; k < 9 && c + k < t.headers.length; k++) {
+        for (var k = 0; k < 12 && c + k < t.headers.length; k++) {
           var sub = normKey_(t.headers[c + k]);
           for (var n = 0; n < names.length; n++) if (sub === normKey_(names[n])) return c + k;
         }
@@ -572,9 +573,12 @@ function voucherObjects_(t) {
         roomCol: findRel(['룸타입'], 1),
         buyerCol: findRel(['구매자명', '성명', '이름'], 2),
         issuedCol: findRel(['발행일'], 3),
-        returnedCol: findRel(['회수일', '사용여부', '사용'], 4),
-        bookingCol: findRel(['예약번호', '접수번호'], 5),
-        guestCol: findRel(['고객명'], 6),
+        confirmedCol: findRel(['확정일'], 4),
+        returnedCol: findRel(['회수일', '사용여부', '사용'], 5),
+        bookingCol: findRel(['예약번호'], 6),
+        guestCol: findRel(['고객명', '이용자', '투숙객'], 7),
+        receiverCol: findRel(['수령자'], 8),
+        checkerCol: findRel(['확인자'], 9),
         untilCol: findRel(['유효기간', '만료일'], -1),
         typeCol: findRel(['구분', '등급'], -1)
       });
@@ -584,7 +588,7 @@ function voucherObjects_(t) {
     var f = voucherFields_(t);
     blocks.push({
       noCol: f.no, roomCol: -1, buyerCol: f.name, issuedCol: -1,
-      returnedCol: f.used, bookingCol: f.bookingId, guestCol: -1, untilCol: f.until, typeCol: f.type
+      confirmedCol: f.confirmed, returnedCol: f.used, bookingCol: f.bookingId, guestCol: -1, untilCol: f.until, typeCol: f.type
     });
   }
 
@@ -594,6 +598,7 @@ function voucherObjects_(t) {
       var bl = blocks[b];
       var no = str_(row[bl.noCol]);
       if (!no) continue;
+      var confirmed = bl.confirmedCol >= 0 ? str_(row[bl.confirmedCol]) : '';
       var returned = bl.returnedCol >= 0 ? str_(row[bl.returnedCol]) : '';
       var bookingId = bl.bookingCol >= 0 ? str_(row[bl.bookingCol]) : '';
       var issued = bl.issuedCol >= 0 ? normIssuedDate_(row[bl.issuedCol]) : '';
@@ -612,9 +617,11 @@ function voucherObjects_(t) {
         phone: '',
         roomType: roomType,
         issued: issued,
+        confirmed: confirmed,
+        returned: returned,
         type: vType,
         typeRaw: vType,
-        used: isUsed_(returned) || !!bookingId,
+        used: isUsed_(confirmed) || isUsed_(returned) || !!bookingId,
         bookingId: bookingId,
         until: until,
         memo: ''
@@ -1161,6 +1168,8 @@ function adminUpdate_(p) {
     if (booking.status === '예약확정' && prevStatus !== '예약확정') {
       markUsed_(booking);
       sendCustomerStatusEmail_(booking, '확정');
+    } else if (booking.status === '예약확정' && prevStatus === '예약확정' && typeof p.memo === 'string') {
+      syncVoucherResNo_(booking);
     } else if ((booking.status === '취소' || booking.status === '반려') && prevStatus !== booking.status) {
       if (prevStatus === '예약확정') unmarkUsed_(booking);
       sendCustomerStatusEmail_(booking, '취소');
@@ -1169,6 +1178,49 @@ function adminUpdate_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function actualGuestName_(b) {
+  var req = str_(b && b.requests);
+  var m = req.match(/\[실제 투숙자:\s*([^/\]]+)/);
+  if (m && m[1] && m[1].trim()) return m[1].trim();
+  return str_(b && b.name);
+}
+
+function extractHotelResNo_(memo) {
+  var s = str_(memo);
+  if (!s) return '';
+  var m = s.match(/\d{6,}/);
+  if (m) return m[0];
+  return s.length <= 20 ? s : '';
+}
+
+function syncVoucherResNo_(b) {
+  try {
+    if (b.type !== 'voucher' || !b.vouchers || !b.vouchers.length) return;
+    var resNo = extractHotelResNo_(b.memo);
+    var vt = voucherTable_();
+    var list = voucherObjects_(vt);
+    for (var i = 0; i < b.vouchers.length; i++) {
+      var want = String(b.vouchers[i]).toUpperCase();
+      for (var j = 0; j < list.length; j++) {
+        if (String(list[j].no).toUpperCase() !== want) continue;
+        var cols = list[j]._cols;
+        if (cols.confirmedCol >= 0) vt.sheet.getRange(list[j]._row, cols.confirmedCol + 1).setValue(today_());
+        if (cols.confirmedCol >= 0 && cols.returnedCol >= 0) {
+          var retVal = fmtCell_(vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).getValue());
+          if (retVal === today_()) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue('');
+        }
+        if (cols.bookingCol >= 0) {
+          if (resNo) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue(resNo);
+          else {
+            var curB = fmtCell_(vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).getValue());
+            if (/^HW-/i.test(curB)) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue('');
+          }
+        }
+      }
+    }
+  } catch (e) { if (CONFIG.DEBUG) console.error(e); }
 }
 
 /** 예약 확정 시 바우처/쿠폰/오너쉽 회원관리 대장 사용 처리 */
@@ -1210,14 +1262,27 @@ function markUsed_(b) {
     if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
       var vt = voucherTable_();
       var list = voucherObjects_(vt);
+      var guestName = actualGuestName_(b);
+      var hotelResNo = extractHotelResNo_(b.memo);
       for (var i = 0; i < b.vouchers.length; i++) {
         var want = String(b.vouchers[i]).toUpperCase();
         for (var j = 0; j < list.length; j++) {
           if (String(list[j].no).toUpperCase() !== want) continue;
           var cols = list[j]._cols;
-          if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue(today_());
-          if (cols.bookingCol >= 0) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue(b.id);
-          if (cols.guestCol >= 0 && b.name) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue(b.name);
+          if (cols.confirmedCol >= 0) vt.sheet.getRange(list[j]._row, cols.confirmedCol + 1).setValue(today_());
+          else if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue(today_());
+          if (cols.confirmedCol >= 0 && cols.returnedCol >= 0) {
+            var retVal = fmtCell_(vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).getValue());
+            if (retVal === today_()) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue('');
+          }
+          if (cols.bookingCol >= 0) {
+            if (hotelResNo) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue(hotelResNo);
+            else {
+              var curB = fmtCell_(vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).getValue());
+              if (/^HW-/i.test(curB)) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue('');
+            }
+          }
+          if (cols.guestCol >= 0 && guestName) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue(guestName);
         }
       }
     }
@@ -1225,12 +1290,13 @@ function markUsed_(b) {
       var ct = couponTable_();
       if (ct) {
         var cl = couponObjects_(ct);
+        var cGuest = actualGuestName_(b);
         for (var k = 0; k < cl.length; k++) {
           if (String(cl[k].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
           var ccols = cl[k]._cols;
           if (ccols.confirmedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.confirmedCol + 1).setValue(today_());
           else if (ccols.returnedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.returnedCol + 1).setValue(today_());
-          if (ccols.receiverCol >= 0 && b.name) ct.sheet.getRange(cl[k]._row, ccols.receiverCol + 1).setValue(b.name);
+          if (ccols.receiverCol >= 0 && cGuest) ct.sheet.getRange(cl[k]._row, ccols.receiverCol + 1).setValue(cGuest);
         }
       }
     }
@@ -1283,9 +1349,8 @@ function unmarkUsed_(b) {
         var want = String(b.vouchers[i]).toUpperCase();
         for (var j = 0; j < list.length; j++) {
           if (String(list[j].no).toUpperCase() !== want) continue;
-          if (str_(list[j].bookingId).toUpperCase() !== String(b.id).toUpperCase()) continue;
           var cols = list[j]._cols;
-          if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue('');
+          if (cols.confirmedCol >= 0) vt.sheet.getRange(list[j]._row, cols.confirmedCol + 1).setValue('');
           if (cols.bookingCol >= 0) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue('');
           if (cols.guestCol >= 0) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue('');
         }

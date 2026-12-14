@@ -368,7 +368,7 @@ function memberRemainForYear_(m, year) {
 function checkMemberQuota_(m26, m27, desiredDate, nights) {
   var need = {};
   for (var i = 0; i < nights; i++) {
-    var d = addDaysISO_(desiredDate, i);
+    var d = addDays_(desiredDate, i);
     var p = dayPolicy_(d);
     if (!need[p.year]) need[p.year] = { weekday: 0, holiday: 0, peak: 0 };
     need[p.year][p.key]++;

@@ -165,7 +165,8 @@ a{color:inherit}
 .sec-head.center p{margin:0 auto}
 
 /* ---------- 객실 ---------- */
-.room-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.room-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media(max-width:900px){.room-grid{grid-template-columns:repeat(2,1fr);gap:14px}}
 .room-card{
   position:relative;border-radius:var(--r-m);overflow:hidden;background:var(--surface);
   box-shadow:var(--shadow-s);border:1px solid var(--line);

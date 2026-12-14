@@ -342,6 +342,50 @@ function fmtCell_(v) {
   return String(v).trim();
 }
 
+function memberRemainForYear_(m, year) {
+  var y = Number(year) || 2026;
+  var u = m ? m.usage : null;
+  var maxW = y >= 2027 ? 5 : 2, maxH = y >= 2027 ? 5 : 2, maxP = y >= 2027 ? 5 : 1;
+  var usedW = 0, usedH = 0, usedP = 0;
+  if (u) {
+    for (var i = 1; i <= maxW; i++) if (u['weekday' + i]) usedW++;
+    for (var j = 1; j <= maxH; j++) if (u['holiday' + j]) usedH++;
+    for (var k = 1; k <= maxP; k++) if (u['peak' + k]) usedP++;
+  }
+  return {
+    weekday: Math.max(0, maxW - usedW),
+    holiday: Math.max(0, maxH - usedH),
+    peak: Math.max(0, maxP - usedP)
+  };
+}
+
+function checkMemberQuota_(m26, m27, desiredDate, nights) {
+  var need = {};
+  for (var i = 0; i < nights; i++) {
+    var d = addDaysISO_(desiredDate, i);
+    var p = dayPolicy_(d);
+    if (!need[p.year]) need[p.year] = { weekday: 0, holiday: 0, peak: 0 };
+    need[p.year][p.key]++;
+  }
+  var labels = { weekday: '비수기 주중', holiday: '주말·연휴', peak: '성수기' };
+  var years = Object.keys(need);
+  for (var yi = 0; yi < years.length; yi++) {
+    var yr = Number(years[yi]);
+    var rem = memberRemainForYear_(yr >= 2027 ? m27 : m26, yr);
+    var keys = ['weekday', 'holiday', 'peak'];
+    for (var ki = 0; ki < keys.length; ki++) {
+      var k = keys[ki];
+      if (need[yr][k] > rem[k]) {
+        return {
+          ok: false,
+          error: yr + '년 ' + labels[k] + ' 제공 박수를 초과하여 예약할 수 없습니다. (잔여 ' + rem[k] + '박 / 신청 ' + need[yr][k] + '박)'
+        };
+      }
+    }
+  }
+  return { ok: true };
+}
+
 function usageText_(u, year) {
   if (!u) return '';
   var is27 = Number(year) >= 2027 || ('weekday3' in u);
@@ -958,6 +1002,13 @@ function validateBooking_(p, verified) {
   if (nights < 1) return fail_('희망 박수를 선택해 주세요.', 'nights');
   if (nights > policy.maxNights) {
     return fail_(policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', 'nights');
+  }
+  if (p.type === 'member') {
+    var m26q = findMember_(p.credential, name, phone, 2026);
+    var m27q = null;
+    try { m27q = findMember_(p.credential, name, phone, 2027); } catch (e) {}
+    var qRes = checkMemberQuota_(m26q, m27q, date, nights);
+    if (!qRes.ok) return fail_(qRes.error, 'quota_exceeded');
   }
 
   if (p.type === 'voucher') {

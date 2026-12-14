@@ -1558,6 +1558,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (nights > policy.maxNights) {
       return { ok: false, error: policy.label + ' 정책상 최대 ' + policy.maxNights + '박까지 예약할 수 있습니다. (' + policy.year + '년 기준)', code: 'nights' };
     }
+    if (p.type === 'member' && verified) {
+      var q = checkMemberQuota(verified, p.desiredDate, nights);
+      if (!q.ok) return { ok: false, error: q.error, code: 'nights' };
+    }
 
     /* 바우처 등급별 사용 가능 날짜 · 유효기간 · 연휴 추가금 */
     if (p.type === 'voucher') {
@@ -1837,7 +1841,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     refreshNights();
 
     $('#desiredDate').onchange = function () { refreshNights(); renderVerifiedChips(); renderRooms(); syncSummary(); };
-    $('#nights').onchange = function () { renderRooms(); syncSummary(); };
+    $('#nights').onchange = function () { updateVoucherNotice(); renderRooms(); syncSummary(); };
     $('#guests').onchange = function () { renderRooms(); syncSummary(); };
 
     $('#roomLimitHint').textContent = (wz.type === 'voucher' ? '바우처 등급' : '오너쉽 회원') + ' 신청 가능 객실';
@@ -1876,11 +1880,71 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     updateVoucherNotice();
   }
 
-  /* 일반/VIP 바우처 날짜 조건 안내 */
+  function memberRemainForYear(verified, year) {
+    var y = Number(year) || 2026;
+    var u = y >= 2027 ? verified.usage2027 : (verified.usage2026 || verified.usage);
+    var maxW = y >= 2027 ? 5 : 2, maxH = y >= 2027 ? 5 : 2, maxP = y >= 2027 ? 5 : 1;
+    var usedW = 0, usedH = 0, usedP = 0;
+    if (u) {
+      for (var i = 1; i <= maxW; i++) if (u['weekday' + i]) usedW++;
+      for (var j = 1; j <= maxH; j++) if (u['holiday' + j]) usedH++;
+      for (var k = 1; k <= maxP; k++) if (u['peak' + k]) usedP++;
+    }
+    return {
+      weekday: Math.max(0, maxW - usedW),
+      holiday: Math.max(0, maxH - usedH),
+      peak: Math.max(0, maxP - usedP)
+    };
+  }
+
+  function checkMemberQuota(verified, desiredDate, nights) {
+    if (!verified || !desiredDate || !nights) return { ok: true };
+    var need = {};
+    for (var i = 0; i < nights; i++) {
+      var d = addDaysISO(desiredDate, i);
+      var p = dayPolicy(d);
+      if (!need[p.year]) need[p.year] = { weekday: 0, holiday: 0, peak: 0 };
+      need[p.year][p.key]++;
+    }
+    var labels = { weekday: '비수기 주중', holiday: '주말·연휴', peak: '성수기' };
+    var years = Object.keys(need);
+    for (var yi = 0; yi < years.length; yi++) {
+      var yr = Number(years[yi]);
+      var rem = memberRemainForYear(verified, yr);
+      var keys = ['weekday', 'holiday', 'peak'];
+      for (var ki = 0; ki < keys.length; ki++) {
+        var k = keys[ki];
+        if (need[yr][k] > rem[k]) {
+          return {
+            ok: false,
+            error: yr + '년 ' + labels[k] + ' 제공 박수를 초과하여 예약할 수 없습니다. (잔여 ' + rem[k] + '박 / 신청 ' + need[yr][k] + '박)'
+          };
+        }
+      }
+    }
+    return { ok: true };
+  }
+
+  /* 일반/VIP 바우처 날짜 조건 및 회원 잔여 박수 안내 */
   function updateVoucherNotice() {
     var box = $('#voucherNotice');
-    if (wz.type !== 'voucher' || !wz.verified || !$('#desiredDate').value) { box.hidden = true; return; }
+    if (!wz.verified || !$('#desiredDate').value) { box.hidden = true; return; }
     var date = $('#desiredDate').value;
+    var nights = Number($('#nights').value) || 1;
+    if (wz.type === 'member') {
+      var q = checkMemberQuota(wz.verified, date, nights);
+      if (!q.ok) {
+        box.innerHTML = '<b style="color:var(--err)">예약 불가</b> — ' + esc(q.error);
+        box.hidden = false;
+      } else {
+        var pM = dayPolicy(date);
+        var remM = memberRemainForYear(wz.verified, pM.year);
+        box.innerHTML = '<b>' + pM.year + '년 ' + esc(pM.label) + '</b> — 잔여 ' + remM[pM.key] + '박 사용 가능합니다.';
+        box.hidden = false;
+      }
+      return;
+    }
+    if (wz.type !== 'voucher') { box.hidden = true; return; }
     var lines = [], blocked = false, surcharge = 0;
     wz.verified.vouchers.forEach(function (v) {
       if (v.until && date > v.until) {

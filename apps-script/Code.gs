@@ -458,15 +458,29 @@ function voucherTable_() {
 function voucherFields_(t) {
   return {
     no: col_(t, ['바우처번호', '바우쳐번호', '바우처 번호', '번호'], 0),
-    name: col_(t, ['성명', '이름', '회원명', '예약자', '소지자'], 1),
-    phone: col_(t, ['연락처', '휴대폰', '전화번호'], 2),
-    type: col_(t, ['구분', '등급', '종류', '유형'], 3),
-    used: col_(t, ['사용여부', '사용 여부', '사용'], 4),
-    until: col_(t, ['유효기간', '만료일', '사용기한'], 5),
-    usedAt: col_(t, ['사용일', '사용일자'], -1),
-    bookingId: col_(t, ['예약번호', '접수번호'], -1),
+    name: col_(t, ['구매자명', '고객명', '성명', '이름', '회원명'], 2),
+    phone: col_(t, ['연락처', '휴대폰', '전화번호'], -1),
+    type: col_(t, ['구분', '등급', '종류', '유형'], -1),
+    used: col_(t, ['회수일', '사용여부', '사용 여부', '사용'], 4),
+    until: col_(t, ['유효기간', '만료일', '사용기한'], -1),
+    usedAt: col_(t, ['회수일', '사용일', '사용일자'], 4),
+    bookingId: col_(t, ['예약번호', '접수번호'], 5),
     memo: col_(t, ['비고', '메모'], -1)
   };
+}
+
+function normIssuedDate_(v) {
+  var s = fmtCell_(v).replace(/\./g, '-').replace(/\//g, '-');
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '';
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return m[1] + '-' + p(Number(m[2])) + '-' + p(Number(m[3]));
+}
+
+function addYearsStr_(iso, years) {
+  if (!iso) return '';
+  var p = iso.split('-');
+  return (Number(p[0]) + years) + '-' + p[1] + '-' + p[2];
 }
 
 function isUsed_(v) {
@@ -475,32 +489,82 @@ function isUsed_(v) {
   if (s === 'n' || s === 'no' || s === '미사용' || s === 'false' || s === '0') return false;
   if (s === 'y' || s === 'yes' || s === 'o' || s === 'true' || s === '1') return true;
   if (s.indexOf('사용') >= 0) return s.indexOf('미사용') < 0;
-  return true;   /* 날짜가 적혀 있으면 사용한 것으로 간주 */
+  return true;   /* 날짜나 예약번호가 적혀 있으면 사용한 것으로 간주 */
 }
 
-function normVoucherType_(v) {
+function normVoucherType_(v, no, colIdx) {
+  var uNo = String(no || '').trim().toUpperCase();
+  if (/^VP/i.test(uNo) || /^V\d/i.test(uNo)) return 'VIP 바우처';
   var s = String(v == null ? '' : v);
-  return s.toUpperCase().indexOf('VIP') >= 0 ? 'VIP 바우처' : '일반 바우처';
+  if (s.toUpperCase().indexOf('VIP') >= 0) return 'VIP 바우처';
+  if (colIdx >= 10) return 'VIP 바우처';
+  return '일반 바우처';
 }
 
 function voucherObjects_(t) {
-  var f = voucherFields_(t);
   var out = [];
+  var blocks = [];
+  for (var c = 0; c < t.headers.length; c++) {
+    var hk = normKey_(t.headers[c]);
+    if (hk === '바우쳐번호' || hk === '바우처번호') {
+      /* 각 가로 블록(일반/VIP/소유자)의 열 오프셋 계산 */
+      var findRel = function (names, fallback) {
+        for (var k = 0; k < 9 && c + k < t.headers.length; k++) {
+          var sub = normKey_(t.headers[c + k]);
+          for (var n = 0; n < names.length; n++) if (sub === normKey_(names[n])) return c + k;
+        }
+        return fallback >= 0 && c + fallback < t.headers.length ? c + fallback : -1;
+      };
+      blocks.push({
+        noCol: c,
+        roomCol: findRel(['룸타입'], 1),
+        buyerCol: findRel(['구매자명', '성명', '이름'], 2),
+        issuedCol: findRel(['발행일'], 3),
+        returnedCol: findRel(['회수일', '사용여부', '사용'], 4),
+        bookingCol: findRel(['예약번호', '접수번호'], 5),
+        guestCol: findRel(['고객명'], 6),
+        untilCol: findRel(['유효기간', '만료일'], -1),
+        typeCol: findRel(['구분', '등급'], -1)
+      });
+    }
+  }
+  if (!blocks.length) {
+    var f = voucherFields_(t);
+    blocks.push({
+      noCol: f.no, roomCol: -1, buyerCol: f.name, issuedCol: -1,
+      returnedCol: f.used, bookingCol: f.bookingId, guestCol: -1, untilCol: f.until, typeCol: f.type
+    });
+  }
+
   for (var i = 0; i < t.rows.length; i++) {
     var row = t.rows[i];
-    var no = str_(row[f.no]);
-    if (!no) continue;
-    out.push({
-      _row: i + t.headerRow + 2,
-      no: no,
-      name: str_(row[f.name]),
-      phone: str_(row[f.phone]),
-      type: normVoucherType_(f.type >= 0 ? row[f.type] : ''),
-      typeRaw: str_(f.type >= 0 ? row[f.type] : ''),
-      used: f.used >= 0 ? isUsed_(row[f.used]) : false,
-      until: f.until >= 0 ? fmtCell_(row[f.until]) : '',
-      memo: f.memo >= 0 ? str_(row[f.memo]) : ''
-    });
+    for (var b = 0; b < blocks.length; b++) {
+      var bl = blocks[b];
+      var no = str_(row[bl.noCol]);
+      if (!no) continue;
+      var returned = bl.returnedCol >= 0 ? str_(row[bl.returnedCol]) : '';
+      var bookingId = bl.bookingCol >= 0 ? str_(row[bl.bookingCol]) : '';
+      var issued = bl.issuedCol >= 0 ? normIssuedDate_(row[bl.issuedCol]) : '';
+      var explicitUntil = bl.untilCol >= 0 ? normIssuedDate_(row[bl.untilCol]) : '';
+      var until = explicitUntil || (issued ? addYearsStr_(issued, 2) : '');
+      var buyer = bl.buyerCol >= 0 ? str_(row[bl.buyerCol]) : '';
+      var guest = bl.guestCol >= 0 ? str_(row[bl.guestCol]) : '';
+      var vType = normVoucherType_(bl.typeCol >= 0 ? row[bl.typeCol] : '', no, bl.noCol);
+      out.push({
+        _row: i + t.headerRow + 2,
+        _cols: bl,
+        no: no,
+        name: guest || buyer,
+        buyer: buyer,
+        phone: '',
+        type: vType,
+        typeRaw: vType,
+        used: isUsed_(returned) || !!bookingId,
+        bookingId: bookingId,
+        until: until,
+        memo: ''
+      });
+    }
   }
   return out;
 }
@@ -526,7 +590,7 @@ function findVouchers_(nos) {
 
 function couponTable_() {
   var ss = ssById_(CONFIG.VOUCHER_SHEET_ID);
-  var sheet = ss.getSheetByName(CONFIG.COUPON_TAB) || sheetByHints_(ss, ['쿠폰'], false);
+  var sheet = sheetByGid_(ss, 1886827679) || ss.getSheetByName('쿠폰') || ss.getSheetByName(CONFIG.COUPON_TAB) || sheetByHints_(ss, ['쿠폰'], false);
   if (!sheet) return null;
   var t = readTable_(sheet, ['쿠폰번호', '쿠폰 번호']);
   t.ss = ss;
@@ -535,29 +599,49 @@ function couponTable_() {
 
 function couponFields_(t) {
   return {
-    no: col_(t, ['쿠폰번호', '쿠폰 번호'], 0),
-    name: col_(t, ['성명', '이름', '회원명', '소지자'], 1),
-    type: col_(t, ['종류', '구분', '등급'], 2),
-    used: col_(t, ['사용여부', '사용'], 3),
-    until: col_(t, ['유효기간', '만료일'], 4)
+    no: col_(t, ['쿠폰번호', '쿠폰 번호'], 1),
+    name: col_(t, ['수령자', '성명', '이름', '회원명', '소지자'], 5),
+    type: col_(t, ['타입', '종류', '구분', '등급'], 2),
+    used: col_(t, ['회수일', '사용여부', '사용'], 4),
+    until: col_(t, ['유효기간', '만료일'], -1)
   };
 }
 
 function couponObjects_(t) {
-  var f = couponFields_(t);
   var out = [];
+  var blocks = [];
+  for (var c = 0; c < t.headers.length; c++) {
+    if (normKey_(t.headers[c]) === '쿠폰번호') {
+      blocks.push({
+        noCol: c,
+        typeCol: c + 1 < t.headers.length ? c + 1 : -1,
+        issuedCol: c + 2 < t.headers.length ? c + 2 : -1,
+        returnedCol: c + 3 < t.headers.length ? c + 3 : -1,
+        receiverCol: c + 4 < t.headers.length ? c + 4 : -1
+      });
+    }
+  }
+  if (!blocks.length) {
+    var f = couponFields_(t);
+    blocks.push({ noCol: f.no, typeCol: f.type, issuedCol: -1, returnedCol: f.used, receiverCol: f.name });
+  }
   for (var i = 0; i < t.rows.length; i++) {
     var row = t.rows[i];
-    var no = str_(row[f.no]);
-    if (!no) continue;
-    out.push({
-      _row: i + t.headerRow + 2,
-      no: no,
-      name: str_(row[f.name]),
-      type: str_(f.type >= 0 ? row[f.type] : ''),
-      used: f.used >= 0 ? isUsed_(row[f.used]) : false,
-      until: f.until >= 0 ? fmtCell_(row[f.until]) : ''
-    });
+    for (var b = 0; b < blocks.length; b++) {
+      var bl = blocks[b];
+      var no = str_(row[bl.noCol]);
+      if (!no) continue;
+      var issued = bl.issuedCol >= 0 ? normIssuedDate_(row[bl.issuedCol]) : '';
+      out.push({
+        _row: i + t.headerRow + 2,
+        _cols: bl,
+        no: no,
+        name: bl.receiverCol >= 0 ? str_(row[bl.receiverCol]) : '',
+        type: bl.typeCol >= 0 ? str_(row[bl.typeCol]) : '',
+        used: bl.returnedCol >= 0 ? isUsed_(row[bl.returnedCol]) : false,
+        until: issued ? addYearsStr_(issued, 2) : ''
+      });
+    }
   }
   return out;
 }
@@ -1029,26 +1113,26 @@ function markUsed_(b) {
     }
     if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
       var vt = voucherTable_();
-      var f = voucherFields_(vt);
       var list = voucherObjects_(vt);
       for (var i = 0; i < b.vouchers.length; i++) {
         var want = String(b.vouchers[i]).toUpperCase();
         for (var j = 0; j < list.length; j++) {
           if (String(list[j].no).toUpperCase() !== want) continue;
-          if (f.used >= 0) vt.sheet.getRange(list[j]._row, f.used + 1).setValue('Y');
-          if (f.usedAt >= 0) vt.sheet.getRange(list[j]._row, f.usedAt + 1).setValue(today_());
-          if (f.bookingId >= 0) vt.sheet.getRange(list[j]._row, f.bookingId + 1).setValue(b.id);
+          var cols = list[j]._cols;
+          if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue(today_());
+          if (cols.bookingCol >= 0) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue(b.id);
+          if (cols.guestCol >= 0 && b.name) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue(b.name);
         }
       }
     }
     if (b.couponUsed && b.couponNo) {
       var ct = couponTable_();
       if (ct) {
-        var cf = couponFields_(ct);
         var cl = couponObjects_(ct);
         for (var k = 0; k < cl.length; k++) {
           if (String(cl[k].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
-          if (cf.used >= 0) ct.sheet.getRange(cl[k]._row, cf.used + 1).setValue('Y');
+          var ccols = cl[k]._cols;
+          if (ccols.returnedCol >= 0) ct.sheet.getRange(cl[k]._row, ccols.returnedCol + 1).setValue(today_());
         }
       }
     }
@@ -1096,16 +1180,16 @@ function unmarkUsed_(b) {
     }
     if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
       var vt = voucherTable_();
-      var f = voucherFields_(vt);
       var list = voucherObjects_(vt);
       for (var i = 0; i < b.vouchers.length; i++) {
         var want = String(b.vouchers[i]).toUpperCase();
         for (var j = 0; j < list.length; j++) {
           if (String(list[j].no).toUpperCase() !== want) continue;
-          if (f.bookingId >= 0 && str_(list[j].bookingId).toUpperCase() !== String(b.id).toUpperCase()) continue;
-          if (f.used >= 0) vt.sheet.getRange(list[j]._row, f.used + 1).setValue('');
-          if (f.usedAt >= 0) vt.sheet.getRange(list[j]._row, f.usedAt + 1).setValue('');
-          if (f.bookingId >= 0) vt.sheet.getRange(list[j]._row, f.bookingId + 1).setValue('');
+          if (str_(list[j].bookingId).toUpperCase() !== String(b.id).toUpperCase()) continue;
+          var cols = list[j]._cols;
+          if (cols.returnedCol >= 0) vt.sheet.getRange(list[j]._row, cols.returnedCol + 1).setValue('');
+          if (cols.bookingCol >= 0) vt.sheet.getRange(list[j]._row, cols.bookingCol + 1).setValue('');
+          if (cols.guestCol >= 0) vt.sheet.getRange(list[j]._row, cols.guestCol + 1).setValue('');
         }
       }
     }

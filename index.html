@@ -1744,7 +1744,20 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (last) last.focus();
   });
 
-  function showErr(el, msg) { el.textContent = msg; el.classList.add('show'); }
+  function focusErr(el, focusEl) {
+    if (!el) return;
+    setTimeout(function () {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+      if (focusEl && typeof focusEl.focus === 'function') {
+        try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+      }
+    }, 30);
+  }
+  function showErr(el, msg, targetEl, focusEl) {
+    el.textContent = msg;
+    el.classList.add('show');
+    focusErr(targetEl || el, focusEl);
+  }
 
   $('#verifyForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1753,20 +1766,20 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var name = $('#vName').value.trim();
     var phone = $('#vPhone').value.trim();
     var email = $('#vEmail').value.trim();
-    if (!name) return showErr(err, '예약자 이름을 입력해 주세요.');
-    if (digits(phone).length < 9) return showErr(err, '연락처를 정확히 입력해 주세요.');
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr(err, '이메일 형식을 확인해 주세요.');
+    if (!name) return showErr(err, '예약자 이름을 입력해 주세요.', $('#vName'), $('#vName'));
+    if (digits(phone).length < 9) return showErr(err, '연락처를 정확히 입력해 주세요.', $('#vPhone'), $('#vPhone'));
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr(err, '이메일 형식을 확인해 주세요.', $('#vEmail'), $('#vEmail'));
 
     var btn = $('#verifyBtn');
     var action, payload;
     if (wz.type === 'voucher') {
       var nos = $$('#voucherInputs [data-voucher]').map(function (i) { return i.value.trim(); }).filter(Boolean);
-      if (!nos.length) return showErr(err, '바우처 일련번호를 입력해 주세요.');
+      if (!nos.length) return showErr(err, '바우처 일련번호를 입력해 주세요.', $('#voucherInputs'), $('#voucherInputs [data-voucher]'));
       action = 'verifyVouchers';
       payload = { voucherNos: nos };
     } else {
       var mno = $('#memberNo').value.trim();
-      if (!mno) return showErr(err, '회원번호를 입력해 주세요.');
+      if (!mno) return showErr(err, '회원번호를 입력해 주세요.', $('#memberNo'), $('#memberNo'));
       action = 'verifyMember';
       payload = { memberNo: mno, name: name, phone: phone };
     }
@@ -2234,8 +2247,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     $('#couponErr').classList.remove('show');
     $('#actualGuestErr').classList.remove('show');
 
-    if (!wz.roomId) { $('#roomErr').textContent = '객실 타입을 선택해 주세요.'; $('#roomErr').classList.add('show'); return; }
-    if (!Date.parse($('#desiredDate').value)) return showErr(err, '투숙희망일을 선택해 주세요.');
+    if (!wz.roomId) {
+      $('#roomErr').textContent = '객실 타입을 선택해 주세요.';
+      $('#roomErr').classList.add('show');
+      focusErr($('#roomOpts'));
+      return;
+    }
+    if (!Date.parse($('#desiredDate').value)) return showErr(err, '투숙희망일을 선택해 주세요.', $('#desiredDate'), $('#desiredDate'));
 
     var reqText = $('#requests').value.trim();
     var nightsVal = Number($('#nights').value) || 1;
@@ -2259,12 +2277,12 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       if (!agName) {
         $('#actualGuestErr').textContent = '실제 투숙자 이름을 입력해 주세요.';
         $('#actualGuestErr').classList.add('show');
-        return showErr(err, '실제 투숙자 이름을 입력해 주세요.');
+        return showErr(err, '실제 투숙자 이름을 입력해 주세요.', $('#actualGuestName'), $('#actualGuestName'));
       }
       if (digits(agPhone).length < 9) {
         $('#actualGuestErr').textContent = '실제 투숙자 연락처를 정확히 입력해 주세요.';
         $('#actualGuestErr').classList.add('show');
-        return showErr(err, '실제 투숙자 연락처를 정확히 입력해 주세요.');
+        return showErr(err, '실제 투숙자 연락처를 정확히 입력해 주세요.', $('#actualGuestPhone'), $('#actualGuestPhone'));
       }
       var guestPrefix = '[실제 투숙자: ' + agName + ' / ' + agPhone + ']';
       reqText = reqText ? guestPrefix + '\n' + reqText : guestPrefix;
@@ -2289,10 +2307,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
     var local = validateBooking(payload, wz.verified);
     if (!local.ok) {
-      if (local.code === 'room') { $('#roomErr').textContent = local.error; $('#roomErr').classList.add('show'); }
-      if (local.code === 'coupon') { $('#couponErr').textContent = local.error; $('#couponErr').classList.add('show'); }
-      if (local.code === 'consent') { $('#consentErr').textContent = local.error; $('#consentErr').classList.add('show'); }
-      return showErr(err, local.error);
+      var target = err, foc = null;
+      if (local.code === 'room') { $('#roomErr').textContent = local.error; $('#roomErr').classList.add('show'); target = $('#roomOpts'); }
+      else if (local.code === 'date' || local.code === 'nights' || local.code === 'voucher_date') { target = $('#desiredDate'); foc = $('#desiredDate'); }
+      else if (local.code === 'guests') { target = $('#guests'); foc = $('#guests'); }
+      else if (local.code === 'coupon') { $('#couponErr').textContent = local.error; $('#couponErr').classList.add('show'); target = $('#couponNo'); foc = $('#couponNo'); }
+      else if (local.code === 'consent') { $('#consentErr').textContent = local.error; $('#consentErr').classList.add('show'); target = $('#consentErr'); }
+      return showErr(err, local.error, target, foc);
     }
 
     var btn = $('#submitBtn');
@@ -2302,8 +2323,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       api('createBooking', payload).then(function (res) {
         btn.disabled = false; btn.textContent = '예약 신청 접수';
         if (!res.ok) {
-          if (res.code === 'coupon') { $('#couponErr').textContent = res.error; $('#couponErr').classList.add('show'); }
-          return showErr(err, res.error || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+          var t2 = err, f2 = null;
+          if (res.code === 'coupon') { $('#couponErr').textContent = res.error; $('#couponErr').classList.add('show'); t2 = $('#couponNo'); f2 = $('#couponNo'); }
+          else if (res.code === 'quota_exceeded' || res.code === 'nights' || res.code === 'voucher_date') { t2 = $('#desiredDate'); }
+          return showErr(err, res.error || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.', t2, f2);
         }
         showDone(res.data.booking);
       });
@@ -2315,6 +2338,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
           btn.disabled = false; btn.textContent = '예약 신청 접수';
           $('#couponErr').textContent = res.error;
           $('#couponErr').classList.add('show');
+          focusErr($('#couponNo'), $('#couponNo'));
           return;
         }
         submitNow();

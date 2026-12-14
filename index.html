@@ -993,7 +993,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               <input class="input f-q" id="admQ" type="search" placeholder="이름 · 연락처 · 접수번호 · 객실 검색">
               <select class="select" id="admStatus" aria-label="상태 필터">
                 <option value="all">전체 상태</option>
-                <option value="접수대기">접수대기</option>
+                <option value="접수대기" selected>접수대기</option>
                 <option value="예약확정">예약확정</option>
                 <option value="취소">취소</option>
               </select>
@@ -2656,7 +2656,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   }
 
   /* ---------------- 관리자 ---------------- */
-  var adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
+  var adm = { data: null, pin: '', status: '접수대기', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
 
   function expiredCutoffISO() {
     var d = new Date();
@@ -2857,7 +2857,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   $('#refreshBtn').addEventListener('click', function () { if (adm.pin) loadAdmin(adm.pin, false); });
   $('#logoutBtn').addEventListener('click', function () {
     setStoredPin('');
-    adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
+    adm = { data: null, pin: '', status: '접수대기', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
+    if ($('#admStatus')) $('#admStatus').value = '접수대기';
     if ($('#admShowExpired')) $('#admShowExpired').checked = false;
     $('#adminDash').hidden = true;
     $('#adminGate').hidden = false;

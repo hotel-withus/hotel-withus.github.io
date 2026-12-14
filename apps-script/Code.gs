@@ -1079,7 +1079,7 @@ function validateBooking_(p, verified) {
 
   var guests = Number(p.guests) || 2;
   if (guests < 1 || guests > 4) return fail_('투숙 인원은 1~4인까지 선택할 수 있습니다.', 'guests');
-  if (guests < rt.min || guests > rt.max) return fail_(rt.name + '은(는) ' + rt.min + '~' + rt.max + '인 객실입니다.', 'guests');
+  if (guests > rt.max) return fail_(rt.name + '은(는) 최대 ' + rt.max + '인까지 투숙 가능합니다.', 'guests');
 
   var junior = rt.group === 'junior';
   if (p.couponUsed) {

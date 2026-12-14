@@ -1617,7 +1617,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
     var guests = Number(p.guests) || 2;
     if (guests < 1 || guests > 4) return { ok: false, error: '투숙 인원은 1~4인까지 선택할 수 있습니다.', code: 'guests' };
-    if (guests < rt.min || guests > rt.max) return { ok: false, error: rt.name + '은(는) ' + rt.min + '~' + rt.max + '인 객실입니다.', code: 'guests' };
+    if (guests > rt.max) return { ok: false, error: rt.name + '은(는) 최대 ' + rt.max + '인까지 투숙 가능합니다.', code: 'guests' };
 
     var junior = rt.group === 'junior';
     if (p.couponUsed) {
@@ -2027,7 +2027,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
   function renderRooms() {
     var guests = Number($('#guests').value) || 2;
-    var list = wz.allow.map(roomById).filter(function (r) { return r && guests >= r.min && guests <= r.max; });
+    var list = wz.allow.map(roomById).filter(function (r) { return r && guests <= r.max; });
     if (!list.length) {
       $('#roomOpts').innerHTML = '<p class="empty-hint">' + guests + '인으로 신청 가능한 객실이 없습니다. 인원을 변경하시거나 호텔(0507-1457-9911)로 문의해 주세요.</p>';
       wz.roomId = null;

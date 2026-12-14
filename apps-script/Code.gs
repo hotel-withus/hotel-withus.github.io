@@ -144,6 +144,7 @@ function route_(action, p) {
     case 'lookup': return lookup_(p);
     case 'adminList': return adminList_(p);
     case 'adminUpdate': return adminUpdate_(p);
+    case 'testEmail': return testEmailApi_(p);
     default: return { ok: false, error: '알 수 없는 요청입니다.', code: 'unknown_action' };
   }
 }
@@ -1513,7 +1514,7 @@ function sendCustomerStatusEmail_(b, statusKind) {
           '<div style="margin-top:18px;padding:14px 16px;background:#faf8f3;border-radius:8px;font-size:13px;color:#444;line-height:1.7;">' +
           '<b style="color:#8a6d43;">[이용 안내]</b><br>' +
           '· 체크인 15:00 / 체크아웃 11:00<br>' +
-          (b.type === 'voucher' ? '· 지류 바우처 소지 시 체크인 당일 프런트에 실물 제출이 필요합니다.<br>' : '') +
+          (b.type === 'voucher' ? '· 지류 바우처 소지 시 체크인 당일 프런트에 실물 제출이 필요합니다. 바우쳐 미지참시 정상요금이 적용됩니다.<br>' : '') +
           '· 문의 전화: ' + escHtml_(CONFIG.HOTEL_PHONE) + '</div>'
         ),
         name: CONFIG.HOTEL_NAME
@@ -1534,10 +1535,42 @@ function sendCustomerStatusEmail_(b, statusKind) {
   } catch (e) { if (CONFIG.DEBUG) console.error(e); }
 }
 
+/** 브라우저/에디터에서 메일 발송 권한 및 실제 발송 테스트 */
+function testEmail() {
+  var quota = MailApp.getRemainingDailyQuota();
+  Logger.log('남은 일일 메일 발송 한도: ' + quota);
+  MailApp.sendEmail({
+    to: CONFIG.NOTIFY_EMAIL,
+    subject: '[호텔위더스 정동진] 메일 발송 테스트 (' + nowIso_() + ')',
+    htmlBody: '<p>구글 Apps Script 메일 발송이 정상 작동하고 있습니다.<br>남은 일일 한도: ' + quota + '통</p>',
+    name: CONFIG.HOTEL_NAME
+  });
+  Logger.log('발송 완료: ' + CONFIG.NOTIFY_EMAIL);
+}
+
+function testEmailApi_(p) {
+  if (String(p.pin || '') !== CONFIG.ADMIN_PIN) return fail_('PIN이 올바르지 않습니다.', 'auth');
+  try {
+    var quota = MailApp.getRemainingDailyQuota();
+    MailApp.sendEmail({
+      to: CONFIG.NOTIFY_EMAIL,
+      subject: '[호텔위더스 정동진] 웹앱 메일 발송 테스트 (' + nowIso_() + ')',
+      htmlBody: '<p>웹앱에서 메일 발송이 정상 작동하고 있습니다.<br>남은 일일 한도: ' + quota + '통</p>',
+      name: CONFIG.HOTEL_NAME
+    });
+    return ok_({ sentTo: CONFIG.NOTIFY_EMAIL, remainingQuota: quota });
+  } catch (err) {
+    return fail_('메일 발송 실패: ' + (err && err.message ? err.message : err), 'mail_error');
+  }
+}
+
 /** 브라우저에서 바로 확인할 수 있는 상태 점검 */
 function test() {
   var res = [];
   res.push('ping: ' + JSON.stringify(route_('ping', {})));
+  try {
+    res.push('mailQuota: ' + MailApp.getRemainingDailyQuota());
+  } catch (em) { res.push('mail error: ' + em.message); }
   try {
     var mt = memberTable_();
     res.push('member tab: ' + mt.sheet.getName() + ' / rows ' + mt.rows.length);

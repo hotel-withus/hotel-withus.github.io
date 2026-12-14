@@ -1721,6 +1721,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       $('#guestHint').innerHTML = wz.type === 'member'
         ? '실제 투숙객이 회원 본인과 다른 경우, 다음 단계에서 실제 투숙자 정보를 별도로 입력하실 수 있습니다.'
         : '실제 투숙객이 예약자와 다른 경우, 다음 단계의 요청사항에 투숙객 성함을 기입해 주세요.';
+      $('#verifyBtn').textContent = wz.type === 'voucher' ? '다음 단계' : '본인 확인';
+      var dot2 = document.querySelector('#stepBar [data-dot="2"] .s-txt');
+      if (dot2) dot2.textContent = wz.type === 'voucher' ? '바우처 확인' : '본인 확인';
       setStep(2);
     });
   });
@@ -1765,7 +1768,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     }
     btn.disabled = true; btn.textContent = '확인 중…';
     api(action, payload).then(function (res) {
-      btn.disabled = false; btn.textContent = '본인 확인';
+      btn.disabled = false; btn.textContent = wz.type === 'voucher' ? '다음 단계' : '본인 확인';
       if (!res.ok) return showErr(err, res.error || '확인에 실패했습니다.');
       wz.verified = res.data;
       wz.verified.name = name;

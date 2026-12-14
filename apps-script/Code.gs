@@ -587,7 +587,8 @@ function findVouchers_(nos) {
     }
     if (!hit) { bad.push(want + ' — 등록되지 않은 바우처 번호입니다.'); continue; }
     if (hit.used) { bad.push(want + ' — 이미 사용된 바우처입니다.'); continue; }
-    if (hit.until && hit.until < today_()) { bad.push(want + ' — 유효기간이 지났습니다. (' + hit.until + '까지)'); continue; }
+    if (!hit.until) { bad.push(want + ' — 발행일(유효기간)이 등록되지 않은 미발행 바우처입니다.'); continue; }
+    if (hit.until < today_()) { bad.push(want + ' — 유효기간이 지났습니다. (' + hit.until + '까지)'); continue; }
     found.push(hit);
   }
   return { found: found, bad: bad, table: t };
@@ -818,7 +819,8 @@ function verifyCoupon_(p) {
   for (var i = 0; i < list.length; i++) if (String(list[i].no).toUpperCase() === cno) { hit = list[i]; break; }
   if (!hit) return fail_('등록되지 않은 쿠폰번호입니다.', 'not_found');
   if (hit.used) return fail_('이미 사용된 쿠폰입니다.', 'used');
-  if (hit.until && hit.until < today_()) return fail_('유효기간이 지난 쿠폰입니다. (' + hit.until + '까지)', 'expired');
+  if (!hit.until) return fail_('발행일(유효기간)이 등록되지 않은 미발행 쿠폰입니다.', 'unissued');
+  if (hit.until < today_()) return fail_('유효기간이 지난 쿠폰입니다. (' + hit.until + '까지)', 'expired');
   if (p.kind === 'junior' && hit.type.indexOf('주니어') < 0) {
     return fail_('선택하신 객실에는 ‘주니어 스위트 업그레이드’ 쿠폰만 사용할 수 있습니다.', 'type');
   }

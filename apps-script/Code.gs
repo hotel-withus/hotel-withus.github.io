@@ -743,8 +743,8 @@ function bookingSheet_() {
     sheet.getRange(1, 1, 1, BOOKING_HEADERS.length).setValues([BOOKING_HEADERS]);
     sheet.getRange(1, 1, 1, BOOKING_HEADERS.length).setFontWeight('bold').setBackground('#f1e6d4');
     sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, BOOKING_HEADERS.length, 120);
   }
-  sheet.setColumnWidths(1, BOOKING_HEADERS.length, 120);
   return sheet;
 }
 
@@ -772,7 +772,9 @@ function bookingCell_(b, key) {
     case '연휴추가금': return b.holidaySurcharge || 0;
     case '추가객실수': return b.extraRooms || 0;
     case '추가객실타입': return b.extraRoomType || '';
-    case '요청사항': return b.requests || '';
+    case '요청사항':
+    case 'Remark':
+      return b.requests || '';
     case '개인정보동의': return b.consent ? 'Y' : 'N';
     case '상태': return b.status || '접수대기';
     case '관리자메모': return b.memo || '';
@@ -811,7 +813,7 @@ function bookingFromRow_(row, map) {
     holidaySurcharge: Number(v('연휴추가금', 19)) || 0,
     extraRooms: Number(v('추가객실수', 20)) || 0,
     extraRoomType: str_(v('추가객실타입', 21)),
-    requests: str_(v('요청사항', 22)),
+    requests: str_(v('요청사항', -1) || v('Remark', 22)),
     status: str_(v('상태', 24)) || '접수대기',
     memo: str_(v('관리자메모', 25))
   };

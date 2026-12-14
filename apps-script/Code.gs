@@ -28,6 +28,10 @@ var CONFIG = {
 
   MEMBER_SHEET_ID: '1fmoDDbEnSZRTVq0n1KgaTZZJy84ALG6LqMj7XW4cdoc',
   MEMBER_SHEET_GID: 1594298429,
+  MEMBER_2026_GID: 1594298429,
+  MEMBER_2027_GID: 1372215478,
+  DELUXE_RATE_GID: 271586763,
+  SUITE_RATE_GID: 695877391,
 
   VOUCHER_SHEET_ID: '1HFGCRlBaCrzCI2LvDy90Z6rcEJIydNbvPa0LjV8rxGQ',
   VOUCHER_SHEET_GID: 1485963883,
@@ -265,46 +269,66 @@ function col_(table, names, fallbackIndex) {
 }
 
 /* ----------------------------- 회원 시트 ----------------------------- */
-function memberTable_() {
+function memberTable_(year) {
   var ss = ssById_(CONFIG.MEMBER_SHEET_ID);
-  var sheet = sheetByGid_(ss, CONFIG.MEMBER_SHEET_GID) || sheetByHints_(ss, ['오너쉽', '회원'], true);
+  var y = Number(year) >= 2027 ? 2027 : 2026;
+  var gid = y >= 2027 ? CONFIG.MEMBER_2027_GID : CONFIG.MEMBER_2026_GID;
+  var hint = y >= 2027 ? ['2027', '오너쉽', '회원'] : ['2026', '오너쉽', '회원'];
+  var sheet = sheetByGid_(ss, gid) || sheetByHints_(ss, hint, true);
   var t = readTable_(sheet, ['회원번호', '회원 명', '성명']);
   t.ss = ss;
+  t.year = y;
   return t;
 }
 
 function memberFields_(t) {
+  var y = t.year || 2026;
+  var is27 = y >= 2027;
   return {
     no: col_(t, ['회원번호', '회원 번호'], 1),
     name: col_(t, ['회원명', '성명', '이름'], 2),
     phone: col_(t, ['연락처', '휴대폰', '전화번호'], 3),
-    room: col_(t, ['소유호실', '호실'], 9),
-    memo: col_(t, ['비고', '메모'], 10),
-    usage: col_(t, ['주중1', '주중 1'], 4)   /* 시작 열: 주중1, 이후 +1..+4 */
+    room: col_(t, ['소유호실', '호실'], is27 ? 19 : 9),
+    memo: col_(t, ['비고', '메모'], is27 ? 20 : 10),
+    usage: col_(t, ['주중1', '주중 1'], 4),
+    is27: is27
   };
+}
+
+function cleanMemberName_(v) {
+  return String(v == null ? '' : v).replace(/\s+\d+\s*\/\s*\d+\s*$/, '').trim();
 }
 
 function memberObjects_(t) {
   var f = memberFields_(t);
   var out = [];
+  var uKeys = f.is27
+    ? ['weekday1', 'weekday2', 'weekday3', 'weekday4', 'weekday5',
+       'holiday1', 'holiday2', 'holiday3', 'holiday4', 'holiday5',
+       'peak1', 'peak2', 'peak3', 'peak4', 'peak5']
+    : ['weekday1', 'weekday2', 'holiday1', 'holiday2', 'peak1'];
   for (var i = 0; i < t.rows.length; i++) {
     var row = t.rows[i];
     var no = str_(row[f.no]);
     if (!no) continue;
     var usage = {};
-    var uKeys = ['weekday1', 'weekday2', 'holiday1', 'holiday2', 'peak1'];
     for (var u = 0; u < uKeys.length; u++) {
       var idx = f.usage >= 0 ? f.usage + u : -1;
       usage[uKeys[u]] = idx >= 0 ? fmtCell_(row[idx]) : '';
     }
+    var memo = f.memo >= 0 ? str_(row[f.memo]) : '';
+    var rawName = str_(row[f.name]);
     out.push({
       _row: i + t.headerRow + 2,
       no: no,
-      name: str_(row[f.name]),
+      name: cleanMemberName_(rawName),
+      rawName: rawName,
       phone: str_(row[f.phone]),
       roomOwned: f.room >= 0 ? str_(row[f.room]) : '',
-      memo: f.memo >= 0 ? str_(row[f.memo]) : '',
-      usage: usage
+      memo: memo,
+      osTier: memo.indexOf('스위트') >= 0 ? 'suite' : 'deluxe',
+      usage: usage,
+      year: t.year || 2026
     });
   }
   return out;
@@ -318,28 +342,107 @@ function fmtCell_(v) {
   return String(v).trim();
 }
 
-function usageText_(u) {
+function usageText_(u, year) {
   if (!u) return '';
+  var is27 = Number(year) >= 2027 || ('weekday3' in u);
+  var max = is27 ? 5 : 2;
+  var pMax = is27 ? 5 : 1;
   var c = { weekday: 0, holiday: 0, peak: 0 };
-  ['weekday1', 'weekday2'].forEach(function (k) { if (u[k]) c.weekday++; });
-  ['holiday1', 'holiday2'].forEach(function (k) { if (u[k]) c.holiday++; });
-  if (u.peak1) c.peak++;
-  return '주중 ' + c.weekday + '/2 · 주말연휴 ' + c.holiday + '/2 · 성수기 ' + c.peak + '/1 사용';
+  for (var i = 1; i <= max; i++) {
+    if (u['weekday' + i]) c.weekday++;
+    if (u['holiday' + i]) c.holiday++;
+  }
+  for (var j = 1; j <= pMax; j++) {
+    if (u['peak' + j]) c.peak++;
+  }
+  return '주중 ' + c.weekday + '/' + max + ' · 주말연휴 ' + c.holiday + '/' + max + ' · 성수기 ' + c.peak + '/' + pMax + ' 사용';
 }
 
-function findMember_(no, name, phone) {
-  var t = memberTable_();
+function findMember_(no, name, phone, year) {
+  var t = memberTable_(year || 2026);
   var list = memberObjects_(t);
   var n = String(no || '').trim().toUpperCase();
+  var targetName = normName_(cleanMemberName_(name));
   for (var i = 0; i < list.length; i++) {
     var m = list[i];
     if (String(m.no).toUpperCase() === n &&
-        normName_(m.name) === normName_(name) &&
+        normName_(m.name) === targetName &&
         digits_(m.phone) === digits_(phone)) {
       return m;
     }
   }
   return null;
+}
+
+var DEFAULT_OS_RATES = {
+  deluxe: {
+    deluxeDouble:     { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    deluxeTwin:       { weekday: 44000, holiday: 66000, high_weekday: 99000,  high_holiday: 110000, peak: 210000 },
+    deluxeOndol:      { weekday: 50000, holiday: 70000, high_weekday: 99000,  high_holiday: 110000, peak: 220000 },
+    deluxeFamily:     { weekday: 55000, holiday: 77000, high_weekday: 110000, high_holiday: 132000, peak: 230000 },
+    petDouble:        { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    petTwin:          { weekday: 44000, holiday: 66000, high_weekday: 99000,  high_holiday: 110000, peak: 210000 },
+    premiumDoubleTwin:{ weekday: 55000, holiday: 77000, high_weekday: 110000, high_holiday: 132000, peak: 230000 },
+    juniorSuite:      { weekday: 77000, holiday: 99000, high_weekday: 149000, high_holiday: 199000, peak: 300000 },
+    juniorSuiteOcean: { weekday: 99000, holiday: 132000,high_weekday: 189000, high_holiday: 249000, peak: 330000 }
+  },
+  suite: {
+    deluxeDouble:     { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    deluxeTwin:       { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    deluxeOndol:      { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    deluxeFamily:     { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    petDouble:        { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    petTwin:          { weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    premiumDoubleTwin:{ weekday: 33000, holiday: 55000, high_weekday: 99000,  high_holiday: 110000, peak: 190000 },
+    juniorSuite:      { weekday: 44000, holiday: 66000, high_weekday: 119000, high_holiday: 169000, peak: 249000 },
+    juniorSuiteOcean: { weekday: 66000, holiday: 99000, high_weekday: 159000, high_holiday: 219000, peak: 295000 }
+  },
+  extras: { pet1: 40000, pet2: 70000, mat: 15000, person: 5000 }
+};
+
+function parseOsRateSheet_(ss, gid, fallbackTier) {
+  var out = JSON.parse(JSON.stringify(fallbackTier));
+  try {
+    var sheet = sheetByGid_(ss, gid);
+    if (!sheet) return out;
+    var values = sheet.getDataRange().getValues();
+    var mapName = function (label) {
+      var s = normKey_(label);
+      if (s.indexOf('디럭스더블') >= 0) return 'deluxeDouble';
+      if (s.indexOf('디럭스트윈') >= 0) return 'deluxeTwin';
+      if (s.indexOf('디럭스온돌') >= 0) return 'deluxeOndol';
+      if (s.indexOf('디럭스패밀리') >= 0) return 'deluxeFamily';
+      if (s.indexOf('프리미엄') >= 0) return 'premiumDoubleTwin';
+      if (s.indexOf('주니어스위트오션') >= 0) return 'juniorSuiteOcean';
+      if (s.indexOf('주니어스위트') >= 0) return 'juniorSuite';
+      return '';
+    };
+    var num = function (v) { return Number(String(v == null ? '' : v).replace(/[^0-9]/g, '')) || 0; };
+    for (var r = 0; r < values.length; r++) {
+      var rid = mapName(values[r][1] || values[r][0]);
+      if (!rid) continue;
+      var w = num(values[r][2]), h = num(values[r][3]), hw = num(values[r][4]), hh = num(values[r][5]), pk = num(values[r][6]);
+      if (w && h) {
+        out[rid] = { weekday: w, holiday: h, high_weekday: hw || w, high_holiday: hh || h, peak: pk || hh || h };
+      }
+    }
+    if (out.deluxeDouble) out.petDouble = out.deluxeDouble;
+    if (out.deluxeTwin) out.petTwin = out.deluxeTwin;
+  } catch (e) { if (CONFIG.DEBUG) console.error(e); }
+  return out;
+}
+
+function readOsRates_() {
+  try {
+    var ss = ssById_(CONFIG.MEMBER_SHEET_ID);
+    return {
+      deluxe: parseOsRateSheet_(ss, CONFIG.DELUXE_RATE_GID, DEFAULT_OS_RATES.deluxe),
+      suite: parseOsRateSheet_(ss, CONFIG.SUITE_RATE_GID, DEFAULT_OS_RATES.suite),
+      extras: DEFAULT_OS_RATES.extras
+    };
+  } catch (e) {
+    return DEFAULT_OS_RATES;
+  }
 }
 
 /* ----------------------------- 바우처/쿠폰 시트 ----------------------------- */
@@ -572,11 +675,23 @@ function verifyMember_(p) {
   if (!no || !name || digits_(phone).length < 9) {
     return fail_('회원번호·이름·연락처를 모두 입력해 주세요.', 'invalid_input');
   }
-  var m = findMember_(no, name, phone);
+  var m26 = findMember_(no, name, phone, 2026);
+  var m27 = null;
+  try { m27 = findMember_(no, name, phone, 2027); } catch (e) {}
+  var m = m26 || m27;
   if (!m) return fail_('입력하신 정보와 일치하는 회원을 찾을 수 없습니다.', 'not_found');
+  var osTier = (m27 && m27.osTier === 'suite') || (m26 && m26.osTier === 'suite') ? 'suite' : 'deluxe';
   return ok_({
     kind: 'member', memberNo: m.no, name: m.name, phone: m.phone,
-    roomOwned: m.roomOwned, usage: m.usage, usageText: usageText_(m.usage),
+    roomOwned: m.roomOwned,
+    osTier: osTier,
+    usage: m26 ? m26.usage : m.usage,
+    usageText: m26 ? usageText_(m26.usage, 2026) : '',
+    usage2026: m26 ? m26.usage : null,
+    usageText2026: m26 ? usageText_(m26.usage, 2026) : '',
+    usage2027: m27 ? m27.usage : null,
+    usageText2027: m27 ? usageText_(m27.usage, 2027) : '',
+    rates: readOsRates_(),
     rooms: ALL_ROOM_IDS.slice()
   });
 }
@@ -638,9 +753,10 @@ function createBooking_(p) {
     verified = vr.data;
     voucherList = vr.data.vouchers;
   } else {
-    var mr = verifyMember_({ memberNo: p.credential, name: name, phone: phone });
-    if (!mr.ok) return mr;
-    verified = mr.data;
+    var reqYear = p.desiredDate ? Number(String(p.desiredDate).slice(0, 4)) : 2026;
+    var mr = findMember_(p.credential, name, phone, reqYear) || findMember_(p.credential, name, phone, reqYear >= 2027 ? 2026 : 2027);
+    if (!mr) return fail_('입력하신 정보와 일치하는 회원을 찾을 수 없습니다.', 'not_found');
+    verified = { kind: 'member', memberNo: mr.no, name: mr.name, phone: mr.phone, roomOwned: mr.roomOwned, usage: mr.usage };
   }
 
   var check = validateBooking_(p, verified);
@@ -862,20 +978,55 @@ function adminUpdate_(p) {
     setCell('처리일시', fmtDateTime_(new Date()));
 
     var booking = target.data;
+    var prevStatus = booking.status;
     booking.status = status || booking.status;
     booking.memo = typeof p.memo === 'string' ? p.memo : booking.memo;
     booking.updatedAt = fmtDateTime_(new Date());
 
-    if (booking.status === '예약확정') markUsed_(booking);
+    if (booking.status === '예약확정' && prevStatus !== '예약확정') markUsed_(booking);
+    else if ((booking.status === '취소' || booking.status === '반려') && prevStatus === '예약확정') unmarkUsed_(booking);
     return ok_({ booking: booking });
   } finally {
     lock.releaseLock();
   }
 }
 
-/** 예약 확정 시 바우처/쿠폰 사용 처리 */
+/** 예약 확정 시 바우처/쿠폰/오너쉽 회원관리 대장 사용 처리 */
 function markUsed_(b) {
   try {
+    if (b.type === 'member' && b.credential && b.desiredDate) {
+      var nights = Math.max(1, Number(b.nights) || 1);
+      var targetNo = String(b.credential).trim().toUpperCase();
+      var cache = {};
+      for (var ni = 0; ni < nights; ni++) {
+        var stayDate = addDays_(str_(b.desiredDate), ni);
+        var y = Number(String(stayDate).slice(0, 4)) >= 2027 ? 2027 : 2026;
+        if (!cache[y]) {
+          var mt = memberTable_(y);
+          var mf = memberFields_(mt);
+          var mlist = memberObjects_(mt);
+          var mRow = null;
+          for (var mi = 0; mi < mlist.length; mi++) {
+            if (String(mlist[mi].no).trim().toUpperCase() === targetNo) { mRow = mlist[mi]; break; }
+          }
+          cache[y] = { mt: mt, mf: mf, mRow: mRow };
+        }
+        var c = cache[y];
+        if (!c.mRow || c.mf.usage < 0) continue;
+        var pol = dayPolicy_(stayDate);
+        var slots = y >= 2027
+          ? { weekday: [0, 1, 2, 3, 4], holiday: [5, 6, 7, 8, 9], peak: [10, 11, 12, 13, 14] }
+          : { weekday: [0, 1], holiday: [2, 3], peak: [4] };
+        var idxs = slots[pol.key] || [];
+        for (var si = 0; si < idxs.length; si++) {
+          var cell = c.mt.sheet.getRange(c.mRow._row, c.mf.usage + idxs[si] + 1);
+          if (!fmtCell_(cell.getValue())) {
+            cell.setValue(stayDate);
+            break;
+          }
+        }
+      }
+    }
     if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
       var vt = voucherTable_();
       var f = voucherFields_(vt);
@@ -898,6 +1049,63 @@ function markUsed_(b) {
         for (var k = 0; k < cl.length; k++) {
           if (String(cl[k].no).toUpperCase() !== String(b.couponNo).toUpperCase()) continue;
           if (cf.used >= 0) ct.sheet.getRange(cl[k]._row, cf.used + 1).setValue('Y');
+        }
+      }
+    }
+  } catch (e) {
+    if (CONFIG.DEBUG) console.error(e);
+  }
+}
+
+/** 확정 취소/반려 시 바우처/오너쉽 회원관리 대장 원복 */
+function unmarkUsed_(b) {
+  try {
+    if (b.type === 'member' && b.credential && b.desiredDate) {
+      var nights = Math.max(1, Number(b.nights) || 1);
+      var targetNo = String(b.credential).trim().toUpperCase();
+      var byYear = {};
+      for (var ni = 0; ni < nights; ni++) {
+        var stayDate = addDays_(str_(b.desiredDate), ni);
+        var y = Number(String(stayDate).slice(0, 4)) >= 2027 ? 2027 : 2026;
+        if (!byYear[y]) byYear[y] = [];
+        byYear[y].push(stayDate);
+      }
+      Object.keys(byYear).forEach(function (yk) {
+        var y = Number(yk);
+        var mt = memberTable_(y);
+        var mf = memberFields_(mt);
+        if (mf.usage < 0) return;
+        var mlist = memberObjects_(mt);
+        var mRow = null;
+        for (var mi = 0; mi < mlist.length; mi++) {
+          if (String(mlist[mi].no).trim().toUpperCase() === targetNo) { mRow = mlist[mi]; break; }
+        }
+        if (!mRow) return;
+        var totalCols = y >= 2027 ? 15 : 5;
+        var datesToClear = byYear[yk].slice();
+        for (var ci = 0; ci < totalCols && datesToClear.length; ci++) {
+          var cell = mt.sheet.getRange(mRow._row, mf.usage + ci + 1);
+          var val = fmtCell_(cell.getValue());
+          var hitIdx = datesToClear.indexOf(val);
+          if (hitIdx >= 0) {
+            cell.setValue('');
+            datesToClear.splice(hitIdx, 1);
+          }
+        }
+      });
+    }
+    if (b.type === 'voucher' && b.vouchers && b.vouchers.length) {
+      var vt = voucherTable_();
+      var f = voucherFields_(vt);
+      var list = voucherObjects_(vt);
+      for (var i = 0; i < b.vouchers.length; i++) {
+        var want = String(b.vouchers[i]).toUpperCase();
+        for (var j = 0; j < list.length; j++) {
+          if (String(list[j].no).toUpperCase() !== want) continue;
+          if (f.bookingId >= 0 && str_(list[j].bookingId).toUpperCase() !== String(b.id).toUpperCase()) continue;
+          if (f.used >= 0) vt.sheet.getRange(list[j]._row, f.used + 1).setValue('');
+          if (f.usedAt >= 0) vt.sheet.getRange(list[j]._row, f.usedAt + 1).setValue('');
+          if (f.bookingId >= 0) vt.sheet.getRange(list[j]._row, f.bookingId + 1).setValue('');
         }
       }
     }

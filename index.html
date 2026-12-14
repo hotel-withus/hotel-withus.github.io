@@ -774,13 +774,13 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               </div>
               <div class="notice" id="partialOceanNotice" hidden>
                 <b>파샬오션뷰 안내</b><br>
-                * 디럭스 트윈 파샬오션뷰 선택 시 별도의 <b>뷰차지 25,000원(1박당)</b> 추가비용이 발생합니다. (현장결제)
+                * 디럭스 트윈 파샬오션뷰 선택 시 별도의 <b>뷰차지 25,000원(1박당)</b>이 추가됩니다.
               </div>
             </div>
 
             <!-- 펫룸 동반 반려견 옵션 (기본 1마리 박당 40,000원 / 추가 1마리 박당 +30,000원) -->
             <div id="petChargeBox" hidden style="margin-bottom:14px">
-              <span class="field-label">반려견 동반 추가요금 <span class="hint">기본 1마리 박당 40,000원 · 1마리 추가 시 박당 +30,000원 (현장결제)</span></span>
+              <span class="field-label">반려견 동반 요금 <span class="hint">기본 1마리 박당 40,000원 · 1마리 추가 시 박당 +30,000원</span></span>
               <div class="radio-row">
                 <label class="radio-pill"><input type="radio" name="petCount" value="1" checked><span>1마리 동반 (기본 · 박당 +40,000원)</span></label>
                 <label class="radio-pill"><input type="radio" name="petCount" value="2"><span>1마리 추가 · 총 2마리 (박당 +70,000원)</span></label>
@@ -2134,7 +2134,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       $('#couponNo').placeholder = '예: CU2636001';
       var noticeEl = $('#juniorNotice');
       if (rt.id === 'juniorSuiteOcean' && using) {
-        noticeEl.innerHTML = '<b>주니어 스위트 오션뷰 안내</b><br>* 업그레이드 쿠폰 사용 시 별도의 <b>뷰차지 3만 원(1박당)</b> 추가비용이 발생합니다. (현장결제)';
+        noticeEl.innerHTML = '<b>주니어 스위트 오션뷰 안내</b><br>* 업그레이드 쿠폰 사용 시 별도의 <b>뷰차지 3만 원(1박당)</b>이 추가됩니다.';
         noticeEl.hidden = false;
       } else {
         noticeEl.hidden = true;
@@ -2147,7 +2147,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       var nights = Number($('#nights').value) || 1;
       var totalDiff = diff * nights;
       diffBox.innerHTML = '<b>디럭스 바우처 업그레이드 차액 안내</b><br>* 선택하신 <b>' + esc(rt.name) + '</b> 객실은 디럭스 기준 차액 <b>1박당 ' + money(diff) + '</b>' +
-        (nights > 1 ? ' (총 ' + nights + '박 <b>' + money(totalDiff) + '</b>)' : '') + '이 발생하며 <b>현장결제</b>로 진행됩니다.';
+        (nights > 1 ? ' (총 ' + nights + '박 <b>' + money(totalDiff) + '</b>)' : '') + '이 추가됩니다.';
       diffBox.hidden = false;
     } else {
       diffBox.hidden = true;
@@ -2242,7 +2242,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     rows.push(['인원', ($('#guests').value || '2') + '인']);
     rows.push(['객실 타입', rt ? (rt.name + (selectedPartialOcean() ? ' (파샬오션뷰)' : '')) : '선택 전']);
     if (selectedPartialOcean()) {
-      rows.push(['뷰차지 (파샬오션뷰)', money(PARTIAL_OCEAN_FEE * nights) + ' (' + nights + '박 · 현장결제)']);
+      rows.push(['뷰차지 (파샬오션뷰)', money(PARTIAL_OCEAN_FEE * nights) + ' (' + nights + '박)']);
     }
     var memberRateRes = null;
     if (wz.type === 'member' && wz.verified && date && rt) {
@@ -2257,7 +2257,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var petFee = selectedPetFee(nights);
     if (petFee > 0) {
       extraOnsiteTotal += petFee;
-      rows.push(['펫 추가요금 (' + selectedPetCount() + '마리 · ' + nights + '박)', money(petFee) + ' (현장결제)']);
+      rows.push(['펫 추가요금 (' + selectedPetCount() + '마리 · ' + nights + '박)', money(petFee)]);
     }
     if (rt && rt.group === 'junior') {
       if (selectedCoupon()) {
@@ -2265,7 +2265,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         if (rt.id === 'juniorSuiteOcean') {
           var ovc = 30000 * nights;
           extraOnsiteTotal += ovc;
-          rows.push(['뷰차지 (오션뷰)', money(ovc) + ' (현장결제)']);
+          rows.push(['뷰차지 (오션뷰)', money(ovc)]);
         }
       } else {
         rows.push(['주니어 스위트 업그레이드 쿠폰', '미사용']);
@@ -2275,7 +2275,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       var vDiff = VOUCHER_DELUXE_DIFF[rt.id] || 0;
       if (vDiff > 0 && !(rt.group === 'junior' && selectedCoupon())) {
         extraOnsiteTotal += vDiff * nights;
-        rows.push(['바우처 업그레이드 차액', money(vDiff * nights) + ' (1박 ' + money(vDiff) + ' · 현장결제)']);
+        rows.push(['바우처 업그레이드 차액', money(vDiff * nights) + ' (1박 ' + money(vDiff) + ')']);
       } else if (vDiff === 0 && !selectedPartialOcean()) {
         rows.push(['바우처 추가요금', '0원 (디럭스 기본 객실)']);
       }
@@ -2285,7 +2285,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       wz.verified.vouchers.forEach(function (v) { var r = voucherRule(v.type, date); if (r.ok) sur += r.surchargePer; });
       if (sur) {
         extraOnsiteTotal += sur;
-        rows.push(['연휴 추가금', money(sur) + ' (현장결제)']);
+        rows.push(['연휴 추가금', money(sur)]);
       }
     }
     if ($('#extraToggle').checked) {
@@ -2298,11 +2298,11 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     }
     if (wz.type === 'member' && memberRateRes) {
       var memTotal = memberRateRes.total + extraOnsiteTotal;
-      rows.push(['총 예상 결제금액 (현장결제)', money(memTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
+      rows.push(['총 예상 결제금액', money(memTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
     } else if (extraOnsiteTotal > 0) {
-      rows.push(['예상 추가요금 (현장결제)', money(extraOnsiteTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
+      rows.push(['총 예상 결제금액', money(extraOnsiteTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
     } else if (wz.type === 'voucher') {
-      rows.push(['예상 추가요금 (현장결제)', '0원' + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
+      rows.push(['총 예상 결제금액', '0원' + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
     }
     box.innerHTML = '<dl>' + rows.map(function (r) {
       return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
@@ -2447,14 +2447,14 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (hasPartialOcean) {
       var poFee = PARTIAL_OCEAN_FEE * n;
       onsiteTotal += poFee;
-      rows.push(['뷰차지 (파샬오션뷰)', money(poFee) + ' (현장결제)']);
+      rows.push(['뷰차지 (파샬오션뷰)', money(poFee)]);
     }
     if (b.couponUsed) {
       rows.push([b.couponKind === 'junior' ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', (b.couponNo || '—') + ' 사용']);
       if (b.viewCharge) {
         var vc = Number(b.viewCharge) === 30000 && n > 1 ? 30000 * n : Number(b.viewCharge);
         onsiteTotal += vc;
-        rows.push(['뷰차지 (오션뷰)', money(vc) + ' (현장결제)']);
+        rows.push(['뷰차지 (오션뷰)', money(vc)]);
       }
     }
     if (b.type === 'voucher') {
@@ -2462,22 +2462,23 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       var vDiffAmt = diffMatch ? Number(diffMatch[1].replace(/,/g, '')) : ((VOUCHER_DELUXE_DIFF[b.roomId] || 0) * n);
       if (vDiffAmt > 0 && !(b.couponUsed && (b.roomId === 'juniorSuite' || b.roomId === 'juniorSuiteOcean'))) {
         onsiteTotal += vDiffAmt;
-        rows.push(['바우처 업그레이드 차액', money(vDiffAmt) + ' (현장결제)']);
+        rows.push(['바우처 업그레이드 차액', money(vDiffAmt)]);
       }
     }
     if (b.holidaySurcharge) {
       onsiteTotal += Number(b.holidaySurcharge);
-      rows.push(['연휴 추가금', money(b.holidaySurcharge) + ' (현장결제)']);
+      rows.push(['연휴 추가금', money(b.holidaySurcharge)]);
     }
-    var petMatch = reqStr.match(/\[펫 추가요금:\s*([^·\]]+)·\s*([\d,]+)원/);
+    var petMatch = reqStr.match(/\[펫 추가요금:\s*([^\]]+?)\s*·\s*([\d,]+)원/);
     var bRt = roomById(b.roomId);
     if (petMatch) {
       var pAmt = Number(petMatch[2].replace(/,/g, ''));
       onsiteTotal += pAmt;
-      rows.push(['펫 추가요금 (' + petMatch[1].trim() + ')', money(pAmt) + ' (현장결제)']);
+      rows.push(['펫 추가요금 (' + petMatch[1].trim() + ')', money(pAmt)]);
     } else if (bRt && bRt.group === 'pet') {
-      onsiteTotal += 40000;
-      rows.push(['펫 추가요금 (1마리 기본)', '40,000원 (현장결제)']);
+      var pDefAmt = 40000 * n;
+      onsiteTotal += pDefAmt;
+      rows.push(['펫 추가요금 (1마리 기본 · ' + n + '박)', money(pDefAmt)]);
     }
     if (b.type === 'member') {
       var mMatch = reqStr.match(/\[멤버십 적용 요금:\s*([^·\]]+)·\s*([\d,]+)원\]/);
@@ -2488,15 +2489,15 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       })();
       if (mRoomAmt > 0) {
         rows.push(['적용 요금 (' + mTierName + ')', money(mRoomAmt) + ' (' + n + '박 기준)']);
-        rows.push(['총 예상 결제금액 (현장결제)', money(mRoomAmt + onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+        rows.push(['총 예상 결제금액', money(mRoomAmt + onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
       }
     }
     if (b.extraRooms) rows.push(['추가 객실', b.extraRooms + '실 · ' + (b.extraRoomName || b.extraRoomType)]);
     if (b.type !== 'member') {
       if (onsiteTotal > 0) {
-        rows.push(['예상 추가요금 (현장결제)', money(onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+        rows.push(['총 예상 결제금액', money(onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
       } else if (b.type === 'voucher') {
-        rows.push(['예상 추가요금 (현장결제)', '0원' + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+        rows.push(['총 예상 결제금액', '0원' + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
       }
     }
     if (b.requests) rows.push(['요청사항', b.requests]);

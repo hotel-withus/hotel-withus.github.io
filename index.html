@@ -2204,10 +2204,16 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         rows.push(['적용 요금 (' + tierTxt + ')', money(rateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
       }
     }
+    var extraOnsiteTotal = 0;
+    if (selectedPartialOcean()) extraOnsiteTotal += PARTIAL_OCEAN_FEE * nights;
     if (rt && rt.group === 'junior') {
       if (selectedCoupon()) {
         rows.push(['주니어 스위트 업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
-        if (rt.id === 'juniorSuiteOcean') rows.push(['뷰차지 (오션뷰)', money(30000 * nights) + ' (현장결제)']);
+        if (rt.id === 'juniorSuiteOcean') {
+          var ovc = 30000 * nights;
+          extraOnsiteTotal += ovc;
+          rows.push(['뷰차지 (오션뷰)', money(ovc) + ' (현장결제)']);
+        }
       } else {
         rows.push(['주니어 스위트 업그레이드 쿠폰', '미사용']);
       }
@@ -2215,6 +2221,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (rt && isDeluxeVoucher()) {
       var vDiff = VOUCHER_DELUXE_DIFF[rt.id] || 0;
       if (vDiff > 0 && !(rt.group === 'junior' && selectedCoupon())) {
+        extraOnsiteTotal += vDiff * nights;
         rows.push(['바우처 업그레이드 차액', money(vDiff * nights) + ' (1박 ' + money(vDiff) + ' · 현장결제)']);
       } else if (vDiff === 0 && !selectedPartialOcean()) {
         rows.push(['바우처 추가요금', '0원 (디럭스 기본 객실)']);
@@ -2223,7 +2230,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (wz.type === 'voucher' && wz.verified && date) {
       var sur = 0;
       wz.verified.vouchers.forEach(function (v) { var r = voucherRule(v.type, date); if (r.ok) sur += r.surchargePer; });
-      if (sur) rows.push(['연휴 추가금', money(sur)]);
+      if (sur) {
+        extraOnsiteTotal += sur;
+        rows.push(['연휴 추가금', money(sur) + ' (현장결제)']);
+      }
     }
     if ($('#extraToggle').checked) {
       rows.push(['추가 객실', ($('#extraCount').value || '1') + '실 · ' + (roomName($('#extraType').value) || '—')]);
@@ -2232,6 +2242,11 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       var agn = $('#actualGuestName').value.trim() || '미입력';
       var agp = $('#actualGuestPhone').value.trim() || '미입력';
       rows.push(['실제 투숙자', agn + ' · ' + agp]);
+    }
+    if (extraOnsiteTotal > 0) {
+      rows.push(['예상 추가요금 (현장결제)', money(extraOnsiteTotal) + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
+    } else if (wz.type === 'voucher') {
+      rows.push(['예상 추가요금 (현장결제)', '0원' + ($('#extraToggle').checked ? ' (추가 객실 별도)' : '')]);
     }
     box.innerHTML = '<dl>' + rows.map(function (r) {
       return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>';
@@ -2353,18 +2368,47 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
   function bookingRows(b) {
     var rows = [];
+    var reqStr = String(b.requests || '');
+    var n = Number(b.nights) || 1;
+    var onsiteTotal = 0;
     rows.push(['예약자', b.name + ' · ' + b.phone + (b.email ? ' · ' + b.email : '')]);
     rows.push(['유형', typeLabel(b.type) + (b.type === 'voucher' && b.vouchers && b.vouchers.length ? ' · ' + b.vouchers.join(', ') : '')]);
     if (b.voucherTypes && b.voucherTypes.length) rows.push(['바우처 등급', b.voucherTypes.join(', ')]);
-    rows.push(['일정', fmtDate(b.desiredDate) + ' ~ ' + fmtDate(b.checkout) + ' · ' + b.nights + '박']);
+    rows.push(['일정', fmtDate(b.desiredDate) + ' ~ ' + fmtDate(b.checkout) + ' · ' + n + '박']);
     rows.push(['인원', b.guests + '인']);
-    rows.push(['객실', b.roomName]);
+    var hasPartialOcean = reqStr.indexOf('파샬오션뷰') >= 0;
+    rows.push(['객실', b.roomName + (hasPartialOcean ? ' (파샬오션뷰)' : '')]);
+    if (hasPartialOcean) {
+      var poFee = PARTIAL_OCEAN_FEE * n;
+      onsiteTotal += poFee;
+      rows.push(['뷰차지 (파샬오션뷰)', money(poFee) + ' (현장결제)']);
+    }
     if (b.couponUsed) {
       rows.push([b.couponKind === 'junior' ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', (b.couponNo || '—') + ' 사용']);
-      if (b.viewCharge) rows.push(['뷰차지', money(b.viewCharge) + ' 추가']);
+      if (b.viewCharge) {
+        var vc = Number(b.viewCharge) === 30000 && n > 1 ? 30000 * n : Number(b.viewCharge);
+        onsiteTotal += vc;
+        rows.push(['뷰차지 (오션뷰)', money(vc) + ' (현장결제)']);
+      }
     }
-    if (b.holidaySurcharge) rows.push(['연휴 추가금', money(b.holidaySurcharge)]);
+    if (b.type === 'voucher') {
+      var diffMatch = reqStr.match(/\[바우처 차액 현장결제:\s*([\d,]+)원/);
+      var vDiffAmt = diffMatch ? Number(diffMatch[1].replace(/,/g, '')) : ((VOUCHER_DELUXE_DIFF[b.roomId] || 0) * n);
+      if (vDiffAmt > 0 && !(b.couponUsed && (b.roomId === 'juniorSuite' || b.roomId === 'juniorSuiteOcean'))) {
+        onsiteTotal += vDiffAmt;
+        rows.push(['바우처 업그레이드 차액', money(vDiffAmt) + ' (현장결제)']);
+      }
+    }
+    if (b.holidaySurcharge) {
+      onsiteTotal += Number(b.holidaySurcharge);
+      rows.push(['연휴 추가금', money(b.holidaySurcharge) + ' (현장결제)']);
+    }
     if (b.extraRooms) rows.push(['추가 객실', b.extraRooms + '실 · ' + (b.extraRoomName || b.extraRoomType)]);
+    if (onsiteTotal > 0) {
+      rows.push(['예상 추가요금 (현장결제)', money(onsiteTotal) + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+    } else if (b.type === 'voucher') {
+      rows.push(['예상 추가요금 (현장결제)', '0원' + (b.extraRooms ? ' (추가 객실 별도)' : '')]);
+    }
     if (b.requests) rows.push(['요청사항', b.requests]);
     return rows;
   }

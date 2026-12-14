@@ -1818,8 +1818,10 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       if (d.roomOwned) chips.push('<span class="chip">소유호실 ' + esc(d.roomOwned) + '</span>');
       var selDate = $('#desiredDate').value;
       var selYear = selDate ? Number(selDate.slice(0, 4)) : 2026;
-      var uText = selYear >= 2027 ? (d.usageText2027 || d.usageText) : (d.usageText2026 || d.usageText);
-      if (uText) chips.push('<span class="chip info">' + selYear + '년 · ' + esc(uText) + '</span>');
+      var rem = memberRemainForYear(d, selYear);
+      var maxW = selYear >= 2027 ? 5 : 2, maxH = selYear >= 2027 ? 5 : 2, maxP = selYear >= 2027 ? 5 : 1;
+      var uText = '주중 ' + (maxW - rem.weekday) + '/' + maxW + ' · 주말연휴 ' + (maxH - rem.holiday) + '/' + maxH + ' · 성수기 ' + (maxP - rem.peak) + '/' + maxP + ' 사용 (총 ' + (maxW + maxH + maxP) + '박)';
+      chips.push('<span class="chip info">' + selYear + '년 · ' + esc(uText) + '</span>');
     }
     $('#verifiedChips').innerHTML = chips.join('');
   }

@@ -1917,11 +1917,20 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     syncSummary();
   }
 
-  /* 객실 타입에 따른 조건부 쿠폰 메뉴 (Tally 의도: 주니어 스위트 계열 선택 시에만 노출) */
+  /* 객실 타입에 따른 조건부 쿠폰·업그레이드 안내 */
+  function isVoucherUpgradeRoom(rt) {
+    if (!rt || wz.type !== 'voucher' || !wz.verified || !wz.verified.vouchers) return false;
+    var hasDeluxeOnly = wz.verified.vouchers.some(function (v) {
+      var vr = String(v.roomType || '').replace(/\s+/g, '');
+      return !vr || (vr.indexOf('디럭스') >= 0 && vr.indexOf('스위트') < 0 && vr.indexOf('주니어') < 0);
+    });
+    return hasDeluxeOnly && (rt.group === 'junior' || rt.group === 'premium');
+  }
   function updateCouponBox() {
     var rt = roomById(wz.roomId);
     var box = $('#couponBox');
-    if (!rt || rt.group !== 'junior') {
+    var needsUpgrade = rt && (rt.group === 'junior' || isVoucherUpgradeRoom(rt));
+    if (!needsUpgrade) {
       box.hidden = true;
       var noRadio = document.querySelector('input[name="couponUse"][value="no"]');
       if (noRadio) noRadio.checked = true;
@@ -1930,14 +1939,23 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       return;
     }
     box.hidden = false;
-    $('#couponLabel').textContent = '주니어 스위트 업그레이드 쿠폰 사용 여부';
+    $('#couponLabel').textContent = rt.group === 'junior' ? '주니어 스위트 업그레이드 쿠폰 사용 여부' : '상위 객실 업그레이드 쿠폰 사용 여부';
     var use = document.querySelector('input[name="couponUse"]:checked');
     var using = use && use.value === 'yes';
     $('#couponNoWrap').hidden = !using;
-    $('#couponNo').placeholder = '예: CU2600000';
-    $('#juniorNotice').hidden = !(rt.id === 'juniorSuiteOcean' && using);
+    $('#couponNo').placeholder = '예: CU2636001';
+    var noticeEl = $('#juniorNotice');
+    if (rt.id === 'juniorSuiteOcean' && using) {
+      noticeEl.innerHTML = '<b>주니어 스위트 오션뷰 안내</b><br>* 주니어 스위트 오션뷰는 쿠폰 사용처리 및 별도의 <b>뷰차지 3만 원</b>의 추가비용이 발생됩니다.';
+      noticeEl.hidden = false;
+    } else if (isVoucherUpgradeRoom(rt) && !using) {
+      noticeEl.innerHTML = '<b>상위 객실 업그레이드 안내</b><br>* 바우처 기본 룸타입(디럭스)보다 상위 객실로, 쿠폰 미사용 시 <b>업그레이드 차액</b>이 발생합니다. (예약 확정 시 별도 안내)';
+      noticeEl.hidden = false;
+    } else {
+      noticeEl.hidden = true;
+    }
     if (!using) { $('#couponNo').value = ''; $('#couponErr').classList.remove('show'); }
-    box.dataset.kind = 'junior';
+    box.dataset.kind = rt.group === 'junior' ? 'junior' : 'upgrade';
   }
 
   function updateExtraCouponBox() {
@@ -2029,13 +2047,14 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         rows.push(['적용 요금 (' + tierTxt + ')', money(rateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
       }
     }
-    if (rt) {
+    if (rt && (rt.group === 'junior' || isVoucherUpgradeRoom(rt))) {
       var junior = rt.group === 'junior';
       if (selectedCoupon()) {
         rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
         if (rt.id === 'juniorSuiteOcean') rows.push(['뷰차지', money(30000) + ' 추가']);
       } else {
         rows.push([junior ? '주니어 스위트 업그레이드 쿠폰' : '업그레이드 쿠폰', '미사용']);
+        if (isVoucherUpgradeRoom(rt)) rows.push(['업그레이드 차액', '별도 안내 (현장 결제)']);
       }
     }
     if (wz.type === 'voucher' && wz.verified && date) {

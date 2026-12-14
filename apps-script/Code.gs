@@ -784,12 +784,7 @@ function verifyMember_(p) {
 }
 
 function voucherAllowedRooms_(v) {
-  var rt = String(v.roomType || '').replace(/\s+/g, '');
-  if (rt.indexOf('스위트') >= 0 || rt.indexOf('주니어') >= 0) return ALL_ROOM_IDS.slice();
-  if (rt.indexOf('디럭스') >= 0) {
-    return ['deluxeDouble', 'deluxeTwin', 'deluxeOndol', 'deluxeFamily', 'petDouble', 'petTwin', 'premiumDoubleTwin'];
-  }
-  return VOUCHER_ROOM_ALLOW[v.type] || [];
+  return ALL_ROOM_IDS.slice();
 }
 
 function verifyVouchers_(p) {
@@ -1219,18 +1214,10 @@ function unmarkUsed_(b) {
 function setup() {
   var sheet = bookingSheet_();
   var log = ['예약 탭: ' + sheet.getName() + ' (' + sheet.getParent().getUrl() + ')'];
-
-  var vss = ssById_(CONFIG.VOUCHER_SHEET_ID);
-  var ct = vss.getSheetByName(CONFIG.COUPON_TAB);
-  if (!ct) {
-    ct = vss.insertSheet(CONFIG.COUPON_TAB);
-    ct.getRange(1, 1, 1, 5).setValues([['쿠폰번호', '성명', '종류', '사용여부', '유효기간']]);
-    ct.getRange(2, 1, 1, 5).setValues([['CU2600000', '', '주니어 스위트 업그레이드', 'N', '2027-06-30']]);
-    log.push('쿠폰 탭 생성: ' + CONFIG.COUPON_TAB);
-  } else {
-    log.push('쿠폰 탭 확인: ' + ct.getName());
-  }
-  log.push('회원 탭: ' + memberTable_().sheet.getName());
+  var ct = couponTable_();
+  log.push('쿠폰 탭: ' + (ct ? ct.sheet.getName() : '미확인'));
+  log.push('회원 탭(2026): ' + memberTable_(2026).sheet.getName());
+  log.push('회원 탭(2027): ' + memberTable_(2027).sheet.getName());
   log.push('바우처 탭: ' + voucherTable_().sheet.getName());
   Logger.log(log.join('\n'));
   return log.join('\n');

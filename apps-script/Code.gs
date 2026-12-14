@@ -144,6 +144,8 @@ function route_(action, p) {
     case 'lookup': return lookup_(p);
     case 'adminList': return adminList_(p);
     case 'adminUpdate': return adminUpdate_(p);
+    case 'adminDelete': return adminDelete_(p);
+    case 'adminClearAll': return adminClearAll_(p);
     case 'testEmail': return testEmailApi_(p);
     default: return { ok: false, error: '알 수 없는 요청입니다.', code: 'unknown_action' };
   }
@@ -1625,4 +1627,30 @@ function clearAllBookings() {
   } else {
     Logger.log('삭제할 내역이 없습니다.');
   }
+}
+
+function adminDelete_(p) {
+  if (String(p.pin || '') !== CONFIG.ADMIN_PIN) return fail_('PIN이 올바르지 않습니다.', 'auth');
+  var id = str_(p.id);
+  if (!id) return fail_('접수번호가 필요합니다.', 'bad_id');
+  var sheet = bookingSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return fail_('예약을 찾지 못했습니다.', 'not_found');
+  var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]).trim() === id) {
+      sheet.deleteRow(i + 2);
+      return ok_({ deleted: id });
+    }
+  }
+  return fail_('예약을 찾지 못했습니다.', 'not_found');
+}
+
+function adminClearAll_(p) {
+  if (String(p.pin || '') !== CONFIG.ADMIN_PIN) return fail_('PIN이 올바르지 않습니다.', 'auth');
+  var sheet = bookingSheet_();
+  var lastRow = sheet.getLastRow();
+  var count = lastRow > 1 ? lastRow - 1 : 0;
+  if (count > 0) sheet.deleteRows(2, count);
+  return ok_({ cleared: count });
 }

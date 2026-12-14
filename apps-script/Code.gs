@@ -43,6 +43,7 @@ var CONFIG = {
 
   /* 관리자 PIN — index-v2.html 의 CONFIG.ADMIN_PIN 과 반드시 동일하게 */
   ADMIN_PIN: '270888',
+  DELETE_PIN: '270888',
 
   /* 알림 발송 설정 */
   NOTIFY_EMAIL: 'hotelwithus@naver.com',
@@ -1631,6 +1632,7 @@ function clearAllBookings() {
 
 function adminDelete_(p) {
   if (String(p.pin || '') !== CONFIG.ADMIN_PIN) return fail_('PIN이 올바르지 않습니다.', 'auth');
+  if (String(p.deletePin || '') !== String(CONFIG.DELETE_PIN || CONFIG.ADMIN_PIN)) return fail_('삭제 비밀번호가 올바르지 않습니다.', 'auth');
   var id = str_(p.id);
   if (!id) return fail_('접수번호가 필요합니다.', 'bad_id');
   var sheet = bookingSheet_();

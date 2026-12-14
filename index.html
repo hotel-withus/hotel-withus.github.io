@@ -1106,6 +1106,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyjOZ9QnnuCLeI-KcNcjtv9hRwyUXadUdbjboc1pArUjXX7IGS-skBis-sI7VoWQs4U/exec',
     /* 관리자 PIN — 실제 운영 시 반드시 변경 (Code.gs의 ADMIN_PIN도 함께 변경) */
     ADMIN_PIN: '270888',
+    /* 삭제 전용 비밀번호 (임의 삭제 방지용) */
+    DELETE_PIN: '270888',
     /* 이 시각 이전에 접수된 테스트 예약은 홈페이지 관리자·조회 목록에서 제외 */
     LIST_RESET_BEFORE: '2026-12-14T17:30:00+09:00',
     REQUEST_TIMEOUT: 15000
@@ -2800,9 +2802,14 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               '</select></div>' +
             '<div class="field"><label>호텔 예약번호 / 메모 <span class="hint">호텔 번호(예: 26087780)를 적으시면 바우처 시트에 자동 기록</span></label>' +
               '<input class="input" data-memo="' + esc(b.id) + '" value="' + esc(b.memo || '') + '" placeholder="예: 26087780 또는 12/20 오션뷰 배정"></div>' +
-            '<div style="display:flex;gap:8px;align-items:end">' +
+            '<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">' +
               '<button class="btn btn-sm btn-dark" data-save="' + esc(b.id) + '">저장</button>' +
-              '<button class="btn btn-sm btn-ghost" data-del="' + esc(b.id) + '" style="color:var(--bad);border-color:rgba(220,38,38,.3)">삭제</button>' +
+              '<button class="btn btn-sm btn-ghost" data-del-open="' + esc(b.id) + '" style="color:var(--bad);border-color:rgba(220,38,38,.3)">삭제</button>' +
+              '<div data-del-box="' + esc(b.id) + '" style="display:none;gap:6px;align-items:center">' +
+                '<input class="input" type="password" inputmode="numeric" data-del-pin="' + esc(b.id) + '" placeholder="삭제 비밀번호" style="width:120px;padding:7px 10px;font-size:13px">' +
+                '<button class="btn btn-sm" data-del="' + esc(b.id) + '" style="background:var(--bad);color:#fff;border:none">확인</button>' +
+                '<button class="btn btn-sm btn-ghost" data-del-cancel="' + esc(b.id) + '">취소</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div></article>';
@@ -2827,25 +2834,41 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         });
       });
     });
+    $$('[data-del-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-del-open');
+        btn.hidden = true;
+        var box = $('[data-del-box="' + id + '"]');
+        if (box) {
+          box.style.display = 'flex';
+          var inp = $('[data-del-pin="' + id + '"]');
+          if (inp) { inp.value = ''; inp.focus(); }
+        }
+      });
+    });
+    $$('[data-del-cancel]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-del-cancel');
+        var box = $('[data-del-box="' + id + '"]');
+        var openBtn = $('[data-del-open="' + id + '"]');
+        if (box) box.style.display = 'none';
+        if (openBtn) openBtn.hidden = false;
+      });
+    });
     $$('[data-del]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-del');
-        if (btn.dataset.armed !== '1') {
-          btn.dataset.armed = '1';
-          btn.textContent = '정말 삭제?';
-          btn.style.background = 'rgba(220,38,38,.08)';
-          setTimeout(function () {
-            if (btn.isConnected && btn.dataset.armed === '1' && !btn.disabled) {
-              btn.dataset.armed = '';
-              btn.textContent = '삭제';
-              btn.style.background = '';
-            }
-          }, 3000);
+        var inp = $('[data-del-pin="' + id + '"]');
+        var dPin = inp ? inp.value.trim() : '';
+        if (!dPin) { toast('삭제 비밀번호를 입력해 주세요.', true); if (inp) inp.focus(); return; }
+        if (dPin !== String(CONFIG.DELETE_PIN)) {
+          toast('삭제 비밀번호가 올바르지 않습니다.', true);
+          if (inp) { inp.value = ''; inp.focus(); }
           return;
         }
         btn.disabled = true; btn.textContent = '삭제 중…';
-        api('adminDelete', { pin: adm.pin, id: id }).then(function (res) {
-          btn.disabled = false; btn.textContent = '삭제'; btn.dataset.armed = ''; btn.style.background = '';
+        api('adminDelete', { pin: adm.pin, deletePin: dPin, id: id }).then(function (res) {
+          btn.disabled = false; btn.textContent = '확인';
           if (!res.ok) return toast(res.error || '삭제에 실패했습니다.', true);
           adm.data.bookings = adm.data.bookings.filter(function (x) { return x.id !== id; });
           renderStats(); renderBookings();

@@ -2347,21 +2347,17 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     if (selectedPartialOcean()) {
       var poAmt = PARTIAL_OCEAN_FEE * nightsVal;
       reqTotalAmt += poAmt;
-      reqBreakdowns.push('뷰차지 ' + money(PARTIAL_OCEAN_FEE) + '*' + nightsVal + '박 = ' + money(poAmt));
-      prefixTags.push('[옵션: 디럭스 트윈 파샬오션뷰 · 뷰차지 ' + money(poAmt) + ']');
+      reqBreakdowns.push('파샬오션뷰 뷰차지 ' + money(PARTIAL_OCEAN_FEE) + '*' + nightsVal + '박 = ' + money(poAmt));
     }
     if (selectedPetFee(nightsVal) > 0) {
       var petAmt = selectedPetFee(nightsVal);
       reqTotalAmt += petAmt;
       reqBreakdowns.push('펫차지 ' + money(selectedPetPerNight()) + '*' + nightsVal + '박 = ' + money(petAmt));
-      prefixTags.push('[펫 추가요금: ' + selectedPetCount() + '마리 · ' + nightsVal + '박 · ' + money(petAmt) + ']');
     }
     if (wz.type === 'member' && wz.verified && $('#desiredDate').value && wz.roomId) {
       var mRate = calcMemberStayRate(wz.roomId, $('#desiredDate').value, nightsVal, wz.verified.osTier, wz.verified.rates);
       if (mRate) {
         reqTotalAmt += mRate.total;
-        var mTierTxt = mRate.tier === 'suite' ? '스위트 오너쉽' : '디럭스 오너쉽';
-        prefixTags.push('[멤버십 적용 요금: ' + mTierTxt + ' · ' + money(mRate.total) + ']');
       }
     }
     var selRt = roomById(wz.roomId);
@@ -2376,7 +2372,6 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         var vdAmt = vDiffVal * nightsVal;
         reqTotalAmt += vdAmt;
         reqBreakdowns.push('바우처 차액 ' + money(vDiffVal) + '*' + nightsVal + '박 = ' + money(vdAmt));
-        prefixTags.push('[바우처 차액: ' + money(vdAmt) + ' (' + nightsVal + '박)]');
       }
     }
     if (wz.type === 'voucher' && wz.verified && $('#desiredDate').value) {
@@ -2389,7 +2384,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     }
     if (reqTotalAmt > 0 || wz.type === 'voucher') {
       var reqBdTxt = reqBreakdowns.length ? ' (' + reqBreakdowns.join(', ') + ' 포함)' : '';
-      prefixTags.unshift('[현장결제 금액 총 ' + money(reqTotalAmt) + reqBdTxt + ']');
+      prefixTags.push('[현장결제 금액 총 ' + money(reqTotalAmt) + reqBdTxt + ']');
     }
     if (prefixTags.length) {
       reqText = prefixTags.join(' ') + (reqText ? '\n' + reqText : '');
@@ -2514,12 +2509,18 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       rows.push(['연휴 추가금', money(b.holidaySurcharge)]);
     }
     var petMatch = reqStr.match(/\[펫 추가요금:\s*([^\]]+?)\s*·\s*([\d,]+)원/);
+    var petLineMatch = reqStr.match(/펫차지\s*[\d,]+원\*(\d+)박\s*=\s*([\d,]+)원/);
     var bRt = roomById(b.roomId);
     if (petMatch) {
       var pAmt = Number(petMatch[2].replace(/,/g, ''));
       onsiteTotal += pAmt;
       bBreakdowns.push('펫차지 ' + money(Math.round(pAmt / n)) + '*' + n + '박 = ' + money(pAmt));
       rows.push(['펫 추가요금 (' + petMatch[1].trim() + ')', money(pAmt)]);
+    } else if (petLineMatch) {
+      var pAmt2 = Number(petLineMatch[2].replace(/,/g, ''));
+      onsiteTotal += pAmt2;
+      bBreakdowns.push('펫차지 ' + money(Math.round(pAmt2 / n)) + '*' + n + '박 = ' + money(pAmt2));
+      rows.push(['펫 추가요금 (' + n + '박)', money(pAmt2)]);
     } else if (bRt && bRt.group === 'pet') {
       var pDefAmt = 40000 * n;
       onsiteTotal += pDefAmt;

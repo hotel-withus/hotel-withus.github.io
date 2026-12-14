@@ -321,6 +321,7 @@ function memberObjects_(t) {
     var row = t.rows[i];
     var no = str_(row[f.no]);
     if (!no) continue;
+    if (/^\d+$/.test(no)) no = 'OS' + no;
     var usage = {};
     for (var u = 0; u < uKeys.length; u++) {
       var idx = f.usage >= 0 ? f.usage + u : -1;
@@ -412,14 +413,18 @@ function usageText_(u, year) {
   return '주중 ' + c.weekday + '/' + max + ' · 주말연휴 ' + c.holiday + '/' + max + ' · 성수기 ' + c.peak + '/' + pMax + ' 사용';
 }
 
+function normMemberNo_(v) {
+  return String(v || '').replace(/\s+/g, '').toUpperCase().replace(/^OS/, '');
+}
+
 function findMember_(no, name, phone, year) {
   var t = memberTable_(year || 2026);
   var list = memberObjects_(t);
-  var n = String(no || '').trim().toUpperCase();
+  var n = normMemberNo_(no);
   var targetName = normName_(cleanMemberName_(name));
   for (var i = 0; i < list.length; i++) {
     var m = list[i];
-    if (String(m.no).toUpperCase() === n &&
+    if (normMemberNo_(m.no) === n &&
         normName_(m.name) === targetName &&
         digits_(m.phone) === digits_(phone)) {
       return m;

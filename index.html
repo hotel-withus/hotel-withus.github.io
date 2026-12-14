@@ -1106,8 +1106,18 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyjOZ9QnnuCLeI-KcNcjtv9hRwyUXadUdbjboc1pArUjXX7IGS-skBis-sI7VoWQs4U/exec',
     /* 관리자 PIN — 실제 운영 시 반드시 변경 (Code.gs의 ADMIN_PIN도 함께 변경) */
     ADMIN_PIN: '270888',
+    /* 이 시각 이전에 접수된 테스트 예약은 홈페이지 관리자·조회 목록에서 제외 */
+    LIST_RESET_BEFORE: '2026-12-14T17:30:00+09:00',
     REQUEST_TIMEOUT: 15000
   };
+
+  function isAfterReset(b) {
+    if (!CONFIG.LIST_RESET_BEFORE) return true;
+    var cut = Date.parse(CONFIG.LIST_RESET_BEFORE);
+    var t = Date.parse(b && b.createdAt);
+    if (isNaN(cut) || isNaN(t)) return true;
+    return t >= cut;
+  }
 
   var KEY = {
     members: 'hw.demo.members.v2',
@@ -2628,7 +2638,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     api('lookup', payload).then(function (res) {
       btn.disabled = false; btn.textContent = '예약 내역 조회';
       if (!res.ok) return showErr(err, res.error || '조회에 실패했습니다.');
-      renderLookup(res.data.bookings);
+      var list = (res.data.bookings || []).filter(isAfterReset);
+      if (!list.length) return showErr(err, '조회되는 예약 내역이 없습니다. 이름과 연락처를 확인해 주세요.');
+      renderLookup(list);
     });
   });
 
@@ -2706,6 +2718,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
         return;
       }
       adm.data = res.data;
+      if (adm.data && Array.isArray(adm.data.bookings)) {
+        adm.data.bookings = adm.data.bookings.filter(isAfterReset);
+      }
       adm.pin = pin;
       setStoredPin(pin);
       $('#adminGate').hidden = true;

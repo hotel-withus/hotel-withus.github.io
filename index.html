@@ -1002,6 +1002,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
                 <option value="member">멤버십</option>
                 <option value="voucher">숙박권</option>
               </select>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);cursor:pointer;white-space:nowrap;padding:0 4px">
+                <input type="checkbox" id="admShowExpired"> 지난 예약 포함 (체크아웃 1개월+)
+              </label>
             </div>
             <div class="adm-list" id="admList"></div>
           </div>
@@ -2653,7 +2656,18 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   }
 
   /* ---------------- 관리자 ---------------- */
-  var adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {} };
+  var adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
+
+  function expiredCutoffISO() {
+    var d = new Date();
+    d.setMonth(d.getMonth() - 1);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function isCheckoutExpired(checkoutStr) {
+    var s = String(checkoutStr || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    return s < expiredCutoffISO();
+  }
 
   function storedPin() { try { return sessionStorage.getItem('hw.admin.pin') || ''; } catch (e) { return ''; } }
   function setStoredPin(v) { try { if (v) sessionStorage.setItem('hw.admin.pin', v); else sessionStorage.removeItem('hw.admin.pin'); } catch (e) {} }
@@ -2688,8 +2702,14 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     });
   }
 
-  function renderStats() {
+  function activeAdminBookings() {
     var bs = (adm.data && adm.data.bookings) || [];
+    if (adm.includeExpired) return bs;
+    return bs.filter(function (b) { return !isCheckoutExpired(b.checkout); });
+  }
+
+  function renderStats() {
+    var bs = activeAdminBookings();
     var c = { all: bs.length, wait: 0, confirm: 0, cancel: 0 };
     bs.forEach(function (b) {
       if (b.status === '예약확정') c.confirm++;
@@ -2704,7 +2724,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   }
 
   function filteredBookings() {
-    var bs = (adm.data && adm.data.bookings) || [];
+    var bs = activeAdminBookings();
     var q = adm.q.trim().toLowerCase();
     return bs.filter(function (b) {
       if (adm.status !== 'all') {
@@ -2816,6 +2836,11 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   $('#admQ').addEventListener('input', function () { adm.q = this.value; renderBookings(); });
   $('#admStatus').addEventListener('change', function () { adm.status = this.value; renderBookings(); });
   $('#admType').addEventListener('change', function () { adm.type = this.value; renderBookings(); });
+  $('#admShowExpired').addEventListener('change', function () {
+    adm.includeExpired = this.checked;
+    renderStats();
+    renderBookings();
+  });
   $('#memQ').addEventListener('input', renderMembers);
   $('#vqSearch').addEventListener('input', renderVouchers);
   $('#cpSearch').addEventListener('input', renderCoupons);
@@ -2832,7 +2857,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
   $('#refreshBtn').addEventListener('click', function () { if (adm.pin) loadAdmin(adm.pin, false); });
   $('#logoutBtn').addEventListener('click', function () {
     setStoredPin('');
-    adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {} };
+    adm = { data: null, pin: '', status: 'all', type: 'all', q: '', sub: 'bookings', open: {}, includeExpired: false };
+    if ($('#admShowExpired')) $('#admShowExpired').checked = false;
     $('#adminDash').hidden = true;
     $('#adminGate').hidden = false;
     $('#pinInput').value = '';

@@ -1582,3 +1582,35 @@ function test() {
   Logger.log(res.join('\n'));
   return res.join('\n');
 }
+
+/** 체크아웃 후 1개월이 지난 예약을 시트(Bookings)에서 자동 삭제 (트리거 연동용) */
+function cleanupExpiredBookings() {
+  var sheet = bookingSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var coIdx = headers.indexOf('체크아웃');
+  if (coIdx < 0) return 0;
+
+  var cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - 1);
+  var cutoffStr = Utilities.formatDate(cutoff, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+
+  var vals = sheet.getRange(2, coIdx + 1, lastRow - 1, 1).getValues();
+  var deleted = 0;
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var raw = vals[i][0];
+    var coStr = '';
+    if (raw instanceof Date && !isNaN(raw.getTime())) {
+      coStr = Utilities.formatDate(raw, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+    } else if (raw) {
+      coStr = String(raw).trim().slice(0, 10);
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(coStr) && coStr < cutoffStr) {
+      sheet.deleteRow(i + 2);
+      deleted++;
+    }
+  }
+  Logger.log('체크아웃 1개월 경과 예약 삭제 완료: ' + deleted + '건 (기준일: ' + cutoffStr + ')');
+  return deleted;
+}

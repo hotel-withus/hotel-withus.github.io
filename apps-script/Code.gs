@@ -1614,3 +1614,15 @@ function cleanupExpiredBookings() {
   Logger.log('체크아웃 1개월 경과 예약 삭제 완료: ' + deleted + '건 (기준일: ' + cutoffStr + ')');
   return deleted;
 }
+
+/** 테스트용 예약 내역 전체 초기화 (2행 이하 전체 데이터 삭제) */
+function clearAllBookings() {
+  var sheet = bookingSheet_();
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.deleteRows(2, lastRow - 1);
+    Logger.log('예약 내역 ' + (lastRow - 1) + '건 삭제 완료');
+  } else {
+    Logger.log('삭제할 내역이 없습니다.');
+  }
+}

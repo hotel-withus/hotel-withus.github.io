@@ -778,6 +778,15 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
               </div>
             </div>
 
+            <!-- 펫룸 동반 반려견 옵션 (기본 1마리 40,000원) -->
+            <div id="petChargeBox" hidden style="margin-bottom:14px">
+              <span class="field-label">반려견 동반 추가요금 <span class="hint">펫룸 기본 1마리 40,000원 (현장결제)</span></span>
+              <div class="radio-row">
+                <label class="radio-pill"><input type="radio" name="petCount" value="1" checked><span>1마리 동반 (+40,000원 · 기본)</span></label>
+                <label class="radio-pill"><input type="radio" name="petCount" value="2"><span>2마리 동반 (+70,000원)</span></label>
+              </div>
+            </div>
+
             <!-- 바우처 차액 현장결제 안내 -->
             <div class="notice" id="voucherDiffNotice" hidden style="margin-bottom:14px"></div>
 
@@ -805,7 +814,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
             <div class="field">
               <label class="check" for="extraToggle">
                 <input type="checkbox" id="extraToggle">
-                <span>동일 일정으로 객실을 추가 요청합니다 <small>선택 · 최대 4실</small></span>
+                <span>다른 객실을 추가로 더 예약합니다 <small>선택 · 2개 객실 이상 동시 예약 시에만 체크 (연박은 위 '희망 박수' 선택)</small></span>
               </label>
               <div id="extraBox" hidden style="margin-top:10px">
                 <div class="row">
@@ -1846,6 +1855,8 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     $('#roomErr').classList.remove('show');
     $('#couponErr').classList.remove('show');
     $('#extraToggle').checked = false;
+    $('#extraToggle').closest('.check').classList.remove('on');
+    $('#extraBox').hidden = true;
     $('#extraBox').hidden = true;
     $('#actualGuestField').hidden = (wz.type !== 'member');
     $('#diffGuestToggle').checked = false;
@@ -2037,6 +2048,7 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     $$('#roomOpts .room-opt').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-room') === id ? 'true' : 'false'); });
     $('#roomErr').classList.remove('show');
     updatePartialOceanBox();
+    updatePetChargeBox();
     updateCouponBox();
     syncSummary();
   }
@@ -2066,6 +2078,32 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     }
     box.hidden = false;
     $('#partialOceanNotice').hidden = !selectedPartialOcean();
+  }
+
+  function selectedPetCount() {
+    var rt = roomById(wz.roomId);
+    if (!rt || rt.group !== 'pet') return 0;
+    var r = document.querySelector('input[name="petCount"]:checked');
+    return (r && r.value === '2') ? 2 : 1;
+  }
+
+  function selectedPetFee() {
+    var cnt = selectedPetCount();
+    if (cnt === 2) return 70000;
+    if (cnt === 1) return 40000;
+    return 0;
+  }
+
+  function updatePetChargeBox() {
+    var rt = roomById(wz.roomId);
+    var box = $('#petChargeBox');
+    if (!rt || rt.group !== 'pet') {
+      box.hidden = true;
+      var oneR = document.querySelector('input[name="petCount"][value="1"]');
+      if (oneR) oneR.checked = true;
+      return;
+    }
+    box.hidden = false;
   }
 
   /* 객실 타입에 따른 조건부 쿠폰·차액 현장결제 안내 */
@@ -2132,6 +2170,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
   $$('input[name="partialOcean"]').forEach(function (r) {
     r.addEventListener('change', function () { updatePartialOceanBox(); syncSummary(); });
+  });
+  $$('input[name="petCount"]').forEach(function (r) {
+    r.addEventListener('change', function () { syncSummary(); });
   });
   $$('input[name="couponUse"]').forEach(function (r) {
     r.addEventListener('change', function () { updateCouponBox(); syncSummary(); });
@@ -2203,12 +2244,16 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       memberRateRes = calcMemberStayRate(rt.id, date, nights, wz.verified.osTier, wz.verified.rates);
       if (memberRateRes) {
         var tierTxt = memberRateRes.tier === 'suite' ? '스위트 오너쉽' : '디럭스 오너쉽';
-        var extraTxt = rt.group === 'pet' ? ' (펫 동반 1마리 40,000원 / 2마리 70,000원 별도)' : '';
-        rows.push(['적용 요금 (' + tierTxt + ')', money(memberRateRes.total) + ' (' + nights + '박 기준)' + extraTxt]);
+        rows.push(['적용 요금 (' + tierTxt + ')', money(memberRateRes.total) + ' (' + nights + '박 기준)']);
       }
     }
     var extraOnsiteTotal = 0;
     if (selectedPartialOcean()) extraOnsiteTotal += PARTIAL_OCEAN_FEE * nights;
+    var petFee = selectedPetFee();
+    if (petFee > 0) {
+      extraOnsiteTotal += petFee;
+      rows.push(['펫 추가요금 (' + selectedPetCount() + '마리)', money(petFee) + ' (현장결제)']);
+    }
     if (rt && rt.group === 'junior') {
       if (selectedCoupon()) {
         rows.push(['주니어 스위트 업그레이드 쿠폰', ($('#couponNo').value || '번호 입력 필요') + ' (사용)']);
@@ -2284,6 +2329,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
     var prefixTags = [];
     if (selectedPartialOcean()) {
       prefixTags.push('[옵션: 디럭스 트윈 파샬오션뷰 · 뷰차지 ' + money(PARTIAL_OCEAN_FEE * nightsVal) + ' 현장결제]');
+    }
+    if (selectedPetFee() > 0) {
+      prefixTags.push('[펫 추가요금: ' + selectedPetCount() + '마리 · ' + money(selectedPetFee()) + ' (현장결제)]');
     }
     if (wz.type === 'member' && wz.verified && $('#desiredDate').value && wz.roomId) {
       var mRate = calcMemberStayRate(wz.roomId, $('#desiredDate').value, nightsVal, wz.verified.osTier, wz.verified.rates);
@@ -2416,6 +2464,16 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
       onsiteTotal += Number(b.holidaySurcharge);
       rows.push(['연휴 추가금', money(b.holidaySurcharge) + ' (현장결제)']);
     }
+    var petMatch = reqStr.match(/\[펫 추가요금:\s*([^·\]]+)·\s*([\d,]+)원/);
+    var bRt = roomById(b.roomId);
+    if (petMatch) {
+      var pAmt = Number(petMatch[2].replace(/,/g, ''));
+      onsiteTotal += pAmt;
+      rows.push(['펫 추가요금 (' + petMatch[1].trim() + ')', money(pAmt) + ' (현장결제)']);
+    } else if (bRt && bRt.group === 'pet') {
+      onsiteTotal += 40000;
+      rows.push(['펫 추가요금 (1마리 기본)', '40,000원 (현장결제)']);
+    }
     if (b.type === 'member') {
       var mMatch = reqStr.match(/\[멤버십 적용 요금:\s*([^·\]]+)·\s*([\d,]+)원\]/);
       var mTierName = mMatch ? mMatch[1].trim() : ((wz.verified && wz.verified.osTier === 'suite') ? '스위트 오너쉽' : '디럭스 오너쉽');
@@ -2451,6 +2509,9 @@ footer .f-bot{padding-top:18px;display:flex;justify-content:space-between;gap:12
 
   $('#newBooking').addEventListener('click', function () {
     wz = { type: null, verified: null, allow: [], vouchers: [], roomId: null };
+    $('#extraToggle').checked = false;
+    $('#extraToggle').closest('.check').classList.remove('on');
+    $('#extraBox').hidden = true;
     setStep(1);
   });
 
